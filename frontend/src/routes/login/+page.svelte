@@ -5,6 +5,7 @@
 	import ActionButton from '$lib/components/ActionButton.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import TextInput from '$lib/components/TextInput.svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import {
 		getAuthErrorMessage,
@@ -20,6 +21,11 @@
 	let passwordError = $state('');
 	let errorMessage = $state('');
 	let isSubmitting = $state(false);
+
+	// The form is server-rendered, so it can be clicked before the JS handler is attached.
+	// A native submit would reload the page (losing input), so keep it disabled until hydrated.
+	let hydrated = $state(false);
+	onMount(() => (hydrated = true));
 
 	function clearErrors() {
 		emailError = '';
@@ -66,7 +72,7 @@
 	<div class="auth-form-section auth-form-section--start">
 		<h1 class="auth-title">Welcome Back</h1>
 
-		<form class="auth-form" onsubmit={handleSubmit}>
+		<form class="auth-form" method="post" onsubmit={handleSubmit}>
 			<TextInput
 				label="Email Address"
 				type="email"
@@ -102,7 +108,8 @@
 					variant="primary"
 					block
 					type="submit"
-					disabled={isSubmitting}
+					disabled={!hydrated}
+					loading={isSubmitting}
 					label={isSubmitting ? 'Logging in…' : 'Log In'}
 				/>
 
