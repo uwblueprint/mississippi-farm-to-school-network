@@ -109,7 +109,9 @@
 					</a>
 					<h1 class="farm-map-sidebar__title">Farms</h1>
 					<span class="farm-map-sidebar__count">
-						{loading ? 'Loading…' : `${farms.length} ${farms.length === 1 ? 'Result' : 'Results'}`}
+						{#if !loading}
+							{farms.length} {farms.length === 1 ? 'Result' : 'Results'}
+						{/if}
 					</span>
 				</div>
 

@@ -199,6 +199,18 @@
 	z-index: 4;
 }
 
+/* Covers just the map (and its legend) until Mapbox has drawn. */
+.farm-map-loading {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	background: var(--mfsn-surface, #ffffff);
+}
+
 .farm-map-legend__trigger {
 	display: inline-flex;
 	align-items: center;

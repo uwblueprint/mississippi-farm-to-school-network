@@ -159,7 +159,9 @@
 	>
 		{#snippet header()}
 			<p class="farm-map-mobile__count">
-				{loading ? 'Loading…' : `${farms.length} ${farms.length === 1 ? 'Result' : 'Results'}`}
+				{#if !loading}
+					{farms.length} {farms.length === 1 ? 'Result' : 'Results'}
+				{/if}
 			</p>
 		{/snippet}
 

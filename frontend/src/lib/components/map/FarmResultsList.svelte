@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Spinner from '$lib/components/Spinner.svelte';
 	import FarmListItem from '$lib/components/map/FarmListItem.svelte';
 	import type { MapFarm } from '$lib/types/farm';
 
@@ -17,7 +18,7 @@
 </script>
 
 {#if loading}
-	<p class="farm-map-sidebar__status">Loading farms…</p>
+	<Spinner />
 {:else if error}
 	<p class="farm-map-sidebar__status farm-map-sidebar__status--error">{error}</p>
 {:else if totalCount === 0}
