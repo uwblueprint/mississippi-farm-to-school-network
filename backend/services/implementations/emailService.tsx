@@ -11,13 +11,18 @@ import {
   Text,
 } from '@react-email/components';
 import { render } from '@react-email/render';
+import { OAuth2Client } from 'google-auth-library';
 import nodemailer, { Transporter } from 'nodemailer';
+import StreamTransport from 'nodemailer/lib/stream-transport';
 import React from 'react';
 import IEmailService from '@/services/interfaces/emailService';
 import { EmailServiceOptions, EmailTemplateData, NodemailerConfig } from '@/types';
 import logger from '@/utilities/logger';
 
 const Logger = logger(__filename);
+
+const GMAIL_SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
+const REQUEST_TIMEOUT_MS = 10000;
 
 export interface EmailLayoutProps extends EmailTemplateData {
   brandName?: string;
@@ -129,7 +134,9 @@ export const EmailLayout = (props: EmailLayoutProps) => {
 };
 
 class EmailService implements IEmailService {
-  private transporter: Transporter;
+  private composer: Transporter<StreamTransport.SentMessageInfo>;
+
+  private gmailClient: OAuth2Client;
 
   private brandName: string;
 
@@ -140,7 +147,13 @@ class EmailService implements IEmailService {
     displayName?: string,
     options?: EmailServiceOptions
   ) {
-    this.transporter = nodemailer.createTransport(nodemailerConfig);
+    this.composer = nodemailer.createTransport({ streamTransport: true, buffer: true });
+    this.gmailClient = new OAuth2Client({
+      clientId: nodemailerConfig.auth.clientId,
+      clientSecret: nodemailerConfig.auth.clientSecret,
+      transporterOptions: { timeout: REQUEST_TIMEOUT_MS },
+    });
+    this.gmailClient.setCredentials({ refresh_token: nodemailerConfig.auth.refreshToken });
     this.brandName = options?.brandName ?? displayName ?? 'Mississippi Farm to School Network';
 
     if (displayName) {
@@ -166,15 +179,13 @@ class EmailService implements IEmailService {
     const html: string =
       typeof template === 'string' ? template : await this.renderTemplate(template);
 
-    const mailOptions = {
-      from: this.sender,
-      to,
-      subject,
-      html,
-    };
-
     try {
-      await this.transporter.sendMail(mailOptions);
+      const { message } = await this.composer.sendMail({ from: this.sender, to, subject, html });
+      await this.gmailClient.request({
+        url: GMAIL_SEND_URL,
+        method: 'POST',
+        data: { raw: (message as Buffer).toString('base64url') },
+      });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       Logger.error(`Failed to send email. Reason = ${errorMessage}`);
