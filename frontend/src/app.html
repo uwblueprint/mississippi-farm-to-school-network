@@ -32,7 +32,14 @@
 				opacity: 0;
 				animation: boot-spinner-fade-in 200ms ease-out 250ms forwards;
 			}
-			#boot-spinner span:first-child {
+			#boot-spinner-percent {
+				display: inline-block;
+				min-width: 3ch;
+				margin-left: 0.25em;
+				text-align: left;
+				font-variant-numeric: tabular-nums;
+			}
+			#boot-spinner > span:first-child {
 				width: 40px;
 				height: 40px;
 				box-sizing: border-box;
@@ -61,7 +68,7 @@
 				}
 			}
 			@media (prefers-reduced-motion: reduce) {
-				#boot-spinner span:first-child {
+				#boot-spinner > span:first-child {
 					animation-duration: 2.4s;
 				}
 			}
@@ -71,7 +78,26 @@
 		<div id="app-root" style="display: contents">%sveltekit.body%</div>
 		<div id="boot-spinner" role="status" aria-live="polite">
 			<span aria-hidden="true"></span>
-			<span>Loading…</span>
+			<span>Loading…<span id="boot-spinner-percent" aria-hidden="true">0%</span></span>
 		</div>
+		<script>
+			// Estimated percentage, timed from navigation start against the measured cold
+			// load. Keep in sync with COLD_LOAD_MS / estimatePercent in src/lib/loadProgress.ts;
+			// the in-page Spinner continues this same count once the app renders.
+			(function () {
+				var COLD_LOAD_MS = 3500;
+				var box = document.getElementById('boot-spinner');
+				var label = document.getElementById('boot-spinner-percent');
+				function estimate(ms) {
+					var t = ms / COLD_LOAD_MS;
+					return t <= 1 ? 90 * t : 90 + 9 * (1 - Math.exp(-(t - 1) * 1.5));
+				}
+				requestAnimationFrame(function tick() {
+					if (getComputedStyle(box).display === 'none') return;
+					label.textContent = Math.floor(estimate(performance.now())) + '%';
+					requestAnimationFrame(tick);
+				});
+			})();
+		</script>
 	</body>
 </html>
