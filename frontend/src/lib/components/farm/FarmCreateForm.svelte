@@ -8,6 +8,7 @@
 	import { preparePhotos } from '$lib/utils/prepare-photo';
 	import { IMAGE_ACCEPT, MAX_UPLOAD_LABEL } from '$lib/fileDrop';
 	import { refreshAuthTokenCookie } from '$lib/auth';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import { showToast } from '$lib/state/toast.svelte';
 	import { COUNTIES } from '$lib/data/msCounties';
 	import { gqlClient } from '$lib/graphqlClient';
@@ -913,7 +914,7 @@
 			<p class="submit-error form-load-error" role="alert">{formLoadError}</p>
 			<button class="back-btn" type="button" onclick={loadForm}>Try again</button>
 		{:else}
-			<p class="field-help" role="status">Loading form…</p>
+			<Spinner />
 		{/if}
 	{:else}
 		{#each photosLast(form.sections) as section (section.id)}
