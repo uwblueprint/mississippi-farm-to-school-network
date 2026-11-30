@@ -10,7 +10,9 @@ import {
   Text,
 } from '@react-email/components';
 import { render } from '@react-email/render';
+import { OAuth2Client } from 'google-auth-library';
 import nodemailer, { Transporter } from 'nodemailer';
+import StreamTransport from 'nodemailer/lib/stream-transport';
 import React from 'react';
 import IEmailService from '@/services/interfaces/emailService';
 import { EmailParagraph, EmailServiceOptions, EmailTemplateData, NodemailerConfig } from '@/types';
@@ -27,6 +29,8 @@ const FONT_STYLESHEET_URL =
   'https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap';
 const HERO_IMAGE_URL =
   'https://firebasestorage.googleapis.com/v0/b/mississippi-farm-to-scho-11069.firebasestorage.app/o/hero.png?alt=media&token=8a60b1b2-a1d6-43c5-a062-e72bf425c5bb';
+const GMAIL_SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
+const REQUEST_TIMEOUT_MS = 10000;
 
 export interface EmailLayoutProps extends EmailTemplateData {
   brandName?: string;
@@ -64,6 +68,7 @@ export const EmailLayout = (props: EmailLayoutProps) => {
     actionButton,
     closingText,
     isFarmerEmail = true,
+    changes,
   } = props;
 
   const resolvedCtaText = ctaText ?? actionButton?.label;
@@ -89,6 +94,18 @@ export const EmailLayout = (props: EmailLayoutProps) => {
             {renderParagraphs(paragraphs)}
 
             {reasonText && <Text style={reasonBox}>{reasonText}</Text>}
+
+            {changes && changes.length > 0 && (
+              <Section style={changesList}>
+                {changes.map((change) => (
+                  <Text key={change.field} style={changeRow}>
+                    <strong style={boldText}>{change.field}</strong>: {change.previous} &rarr;{' '}
+                    {change.current}
+                  </Text>
+                ))}
+              </Section>
+            )}
+
             {renderParagraphs(paragraphsAfterReason)}
 
             {resolvedCtaText && resolvedCtaUrl && (
@@ -147,7 +164,9 @@ export const EmailLayout = (props: EmailLayoutProps) => {
 };
 
 class EmailService implements IEmailService {
-  private transporter: Transporter;
+  private composer: Transporter<StreamTransport.SentMessageInfo>;
+
+  private gmailClient: OAuth2Client;
 
   private brandName: string;
 
@@ -158,7 +177,13 @@ class EmailService implements IEmailService {
     displayName: string = SENDER_NAME,
     options?: EmailServiceOptions
   ) {
-    this.transporter = nodemailer.createTransport(nodemailerConfig);
+    this.composer = nodemailer.createTransport({ streamTransport: true, buffer: true });
+    this.gmailClient = new OAuth2Client({
+      clientId: nodemailerConfig.auth.clientId,
+      clientSecret: nodemailerConfig.auth.clientSecret,
+      transporterOptions: { timeout: REQUEST_TIMEOUT_MS },
+    });
+    this.gmailClient.setCredentials({ refresh_token: nodemailerConfig.auth.refreshToken });
     this.brandName = options?.brandName ?? displayName;
     this.sender = `${displayName} <${nodemailerConfig.auth.user}>`;
   }
@@ -179,15 +204,13 @@ class EmailService implements IEmailService {
     const html: string =
       typeof template === 'string' ? template : await this.renderTemplate(template);
 
-    const mailOptions = {
-      from: this.sender,
-      to,
-      subject,
-      html,
-    };
-
     try {
-      await this.transporter.sendMail(mailOptions);
+      const { message } = await this.composer.sendMail({ from: this.sender, to, subject, html });
+      await this.gmailClient.request({
+        url: GMAIL_SEND_URL,
+        method: 'POST',
+        data: { raw: (message as Buffer).toString('base64url') },
+      });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       Logger.error(`Failed to send email. Reason = ${errorMessage}`);
@@ -243,6 +266,18 @@ const bodyText = {
 
 const boldText = {
   fontWeight: 700,
+};
+
+const changesList = {
+  margin: '0 0 24px 0',
+};
+
+const changeRow = {
+  fontFamily: FONT_FAMILY,
+  fontSize: '14px',
+  lineHeight: '20px',
+  color: '#000000',
+  margin: '0 0 8px 0',
 };
 
 const reasonBox = {

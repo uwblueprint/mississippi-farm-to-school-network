@@ -6,6 +6,7 @@
 	import PendingRequestCard from '$lib/components/admin/PendingRequestCard.svelte';
 	import FilterPills from '$lib/components/FilterPills.svelte';
 	import SortDropdown from '$lib/components/SortDropdown.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import { ADMIN_FILTER_LABELS, ADMIN_SORT_ITEMS } from '$lib/constants/admin-request';
 	import { gqlClient } from '$lib/graphqlClient';
 	import type {
@@ -120,7 +121,7 @@
 
 		<div class="admin-request-list">
 			{#if loading}
-				<p class="admin-empty-state">Loading pending requests…</p>
+				<Spinner />
 			{:else if loadError}
 				<p class="admin-empty-state">{loadError}</p>
 			{:else}

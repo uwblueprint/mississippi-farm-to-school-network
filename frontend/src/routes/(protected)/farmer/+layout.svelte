@@ -1,10 +1,12 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import Sidebar from '$lib/components/Sidebar.svelte';
+	import FarmerMobileHeader from '$lib/components/FarmerMobileHeader.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import { resolveUserRole } from '$lib/auth';
-	import { getFirebaseAuth } from '$lib/firebase';
+	import { session } from '$lib/state/session.svelte';
 	import { loadProfile, profile, profileFullName, roleLabel } from '$lib/state/profile.svelte';
 
 	let { children } = $props();
@@ -17,25 +19,36 @@
 	);
 	const profileRole = $derived(profile.current ? roleLabel(profile.current.role) : 'Farmer');
 
-	onMount(() => {
-		const user = getFirebaseAuth().currentUser;
-		fallbackName = user?.displayName || user?.email || 'Farmer';
-		loadProfile().catch(() => {});
+	// Runs once the (protected) layout has confirmed the user.
+	$effect(() => {
+		const user = session.user;
+		if (!user) return;
 
-		if (user) {
+		untrack(() => {
+			fallbackName = user.displayName || user.email || 'Farmer';
+			loadProfile().catch(() => {});
 			resolveUserRole(user)
 				.then((role) => {
 					if (role === 'ADMIN') goto('/admin', { replaceState: true });
 				})
 				.catch(() => {});
-		}
+		});
 	});
 </script>
 
+<!-- Both navs are always rendered; CSS picks one at the md breakpoint (768px)
+     so nothing re-mounts on resize. -->
+<FarmerMobileHeader {profileName} {profileRole} />
 <div class="dashboard">
-	<Sidebar {profileName} {profileRole} />
+	<div class="dashboard__sidebar">
+		<Sidebar {profileName} {profileRole} />
+	</div>
 	<main class="dashboard__main">
-		{@render children()}
+		{#if session.user}
+			{@render children()}
+		{:else}
+			<Spinner />
+		{/if}
 	</main>
 </div>
 <ToastHost />
@@ -50,10 +63,32 @@
 		background: var(--mfsn-surface, #ffffff);
 	}
 
+	/* display: contents keeps the sidebar a direct flex child of .dashboard, so
+	   its position: sticky behaves exactly as before on desktop. */
+	.dashboard__sidebar {
+		display: contents;
+	}
+
 	.dashboard__main {
 		flex: 1;
 		min-width: 0;
 		/* establishes the sizing context for the cqi-based fluid spacing inside */
 		container-type: inline-size;
+	}
+
+	/* Below md: hide the persistent sidebar and clear the fixed mobile header
+	   (56px, see FarmerMobileHeader). */
+	@media (max-width: 767px) {
+		.dashboard {
+			display: block;
+		}
+
+		.dashboard__sidebar {
+			display: none;
+		}
+
+		.dashboard__main {
+			padding-top: calc(56px + env(safe-area-inset-top));
+		}
 	}
 </style>

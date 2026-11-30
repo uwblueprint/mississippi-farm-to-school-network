@@ -1,6 +1,6 @@
 import * as firebaseAdmin from 'firebase-admin';
 import IUserService from '@/services/interfaces/userService';
-import { EmailTemplateData, UserDTO } from '@/types';
+import { EmailChangeEntry, EmailTemplateData, UserDTO } from '@/types';
 
 export type BuiltEmail = { subject: string; template: EmailTemplateData };
 type FarmOwner = Pick<UserDTO, 'email' | 'firstName' | 'lastName'>;
@@ -76,6 +76,41 @@ export const editRequestEmail = (farmName: string, ownerName?: string): BuiltEma
       ],
     ],
     ctaText: 'Review edit request',
+    ctaUrl: frontendUrl('/admin'),
+    isFarmerEmail: false,
+  },
+});
+
+/** A rejected farm was updated and is back in the queue: show what changed and the earlier feedback. */
+export const resubmissionEmail = (
+  farmName: string,
+  ownerName: string | undefined,
+  previousReason: string,
+  changes: EmailChangeEntry[]
+): BuiltEmail => ({
+  subject: `[ACTION REQUIRED] Farm Fresh Map - ${farmName} was resubmitted`,
+  template: {
+    title: `${farmName} was resubmitted`,
+    previewText: `${farmName} has been updated after changes were requested.`,
+    paragraphs: [
+      ADMIN_GREETING,
+      [
+        { bold: ownerName ?? UNKNOWN_OWNER },
+        ' has updated ',
+        { bold: farmName },
+        ' after changes were requested and resubmitted it for review. The earlier feedback was:',
+      ],
+    ],
+    reasonText: previousReason,
+    paragraphsAfterReason: [
+      changes.length > 0
+        ? [
+            'The changes they made are listed above. Review them and approve the farm or request more changes.',
+          ]
+        : ['Review their details and approve the farm or request more changes.'],
+    ],
+    changes,
+    ctaText: 'Review resubmission',
     ctaUrl: frontendUrl('/admin'),
     isFarmerEmail: false,
   },
