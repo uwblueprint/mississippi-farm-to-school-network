@@ -7,13 +7,41 @@
 	import TextInput from '$lib/components/TextInput.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import type { User } from 'firebase/auth';
 	import {
 		getAuthErrorMessage,
 		getLoginFieldError,
 		getPostAuthDestination,
 		loginWithEmail,
+		resolveUserRole,
 		syncAuthTokenCookie
 	} from '$lib/auth';
+	import { getFirebaseAuth } from '$lib/firebase';
+
+	/** Same-origin only, so `?redirectTo=` can't send users to another site. */
+	function getFarmerRedirect(): string | null {
+		const redirectTo = page.url.searchParams.get('redirectTo');
+		if (!redirectTo) return null;
+
+		try {
+			const target = new URL(redirectTo, page.url.origin);
+			return target.origin === page.url.origin
+				? target.pathname + target.search + target.hash
+				: null;
+		} catch {
+			return null;
+		}
+	}
+
+	/** `?redirectTo=` applies to farmers only; admins always land on their dashboard. */
+	async function getDestination(user: User): Promise<string> {
+		const farmerRedirect = getFarmerRedirect();
+		if (farmerRedirect && (await resolveUserRole(user)) === 'FARMER') {
+			return farmerRedirect;
+		}
+		return getPostAuthDestination(user);
+	}
 
 	let email = $state('');
 	let password = $state('');
@@ -25,7 +53,20 @@
 	// The form is server-rendered, so it can be clicked before the JS handler is attached.
 	// A native submit would reload the page (losing input), so keep it disabled until hydrated.
 	let hydrated = $state(false);
-	onMount(() => (hydrated = true));
+
+	onMount(async () => {
+		hydrated = true;
+
+		// Already signed in and verified: skip the form and go straight to their destination.
+		const auth = getFirebaseAuth();
+		await auth.authStateReady();
+		const user = auth.currentUser;
+
+		if (user?.emailVerified) {
+			await syncAuthTokenCookie(user);
+			await goto(await getDestination(user), { replaceState: true });
+		}
+	});
 
 	function clearErrors() {
 		emailError = '';
@@ -49,7 +90,7 @@
 			}
 
 			await syncAuthTokenCookie(credential.user);
-			await goto(await getPostAuthDestination(credential.user));
+			await goto(await getDestination(credential.user));
 		} catch (error) {
 			const fieldError = getLoginFieldError(error);
 
