@@ -50,7 +50,14 @@
 	let errorMessage = $state('');
 	let isSubmitting = $state(false);
 
+	// The form is server-rendered, so it can be clicked before the JS handler is attached.
+	// A native submit would reload the page (losing input), so keep it disabled until hydrated.
+	let hydrated = $state(false);
+
 	onMount(async () => {
+		hydrated = true;
+
+		// Already signed in and verified: skip the form and go straight to their destination.
 		const auth = getFirebaseAuth();
 		await auth.authStateReady();
 		const user = auth.currentUser;
@@ -106,7 +113,7 @@
 	<div class="auth-form-section auth-form-section--start">
 		<h1 class="auth-title">Welcome Back</h1>
 
-		<form class="auth-form" onsubmit={handleSubmit}>
+		<form class="auth-form" method="post" onsubmit={handleSubmit}>
 			<TextInput
 				label="Email Address"
 				type="email"
@@ -142,7 +149,8 @@
 					variant="primary"
 					block
 					type="submit"
-					disabled={isSubmitting}
+					disabled={!hydrated}
+					loading={isSubmitting}
 					label={isSubmitting ? 'Logging in…' : 'Log In'}
 				/>
 

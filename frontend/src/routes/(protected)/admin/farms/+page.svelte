@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Spinner from '$lib/components/Spinner.svelte';
 	import { onMount } from 'svelte';
 
 	import AdminSearchInput from '$lib/components/admin/AdminSearchInput.svelte';
@@ -210,7 +211,7 @@
 		</div>
 
 		{#if loading}
-			<p class="admin-empty-state">Loading farms…</p>
+			<Spinner />
 		{:else if loadError}
 			<p class="admin-empty-state">{loadError}</p>
 		{:else}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import ActionButton from '$lib/components/ActionButton.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import TextInput from '$lib/components/TextInput.svelte';
 	import {
 		loadProfile,
@@ -104,7 +105,7 @@
 	</header>
 
 	{#if loading}
-		<p class="settings-message">Loading your profile…</p>
+		<Spinner />
 	{:else if loadError || !current}
 		<p class="settings-message settings-message--error" role="alert">
 			{loadError || 'Failed to load your profile.'}
