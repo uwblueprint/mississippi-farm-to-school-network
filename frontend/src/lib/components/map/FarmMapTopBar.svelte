@@ -74,8 +74,8 @@
 			height: 2.25rem;
 		}
 
-		.top-bar__login {
-			display: none;
+		.top-bar__actions {
+			gap: 1rem;
 		}
 	}
 </style>
