@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Map as MapboxMap } from 'mapbox-gl';
 
+	import AddFarmCard from '$lib/components/map/AddFarmCard.svelte';
 	import AnnouncementLauncher from '$lib/components/map/AnnouncementLauncher.svelte';
 	import FarmDetailPanel from '$lib/components/map/FarmDetailPanel.svelte';
 	import FarmResultsList from '$lib/components/map/FarmResultsList.svelte';
@@ -113,7 +114,6 @@
 				</div>
 
 				<div class="farm-map-sidebar__title-actions">
-					<a class="farm-map__create-farm" href="/login?redirectTo=/new-farm">Create a Farm</a>
 					<SortDropdown
 						items={SORT_OPTIONS}
 						bind:selected={getSortBy, setSortBy}
@@ -151,6 +151,9 @@
 		</div>
 
 		<div class="farm-map-sidebar__list">
+			{#if !loading}
+				<AddFarmCard />
+			{/if}
 			<FarmResultsList
 				{farms}
 				{totalCount}

@@ -5,8 +5,10 @@
 
 	import FarmListSidebar from '$lib/components/map/FarmListSidebar.svelte';
 	import FarmMap from '$lib/components/map/FarmMap.svelte';
+	import FarmMapTopBar from '$lib/components/map/FarmMapTopBar.svelte';
 	import FarmsMobileLayout from '$lib/components/map/FarmsMobileLayout.svelte';
 	import AnnouncementBar from '$lib/components/map/AnnouncementBar.svelte';
+	import FarmerWelcomeModal from '$lib/components/map/FarmerWelcomeModal.svelte';
 	import { setAnnouncements } from '$lib/state/announcementBar.svelte';
 	import { requestUserLocation, userLocation } from '$lib/state/geolocation.svelte';
 	import { farmDtoToMapFarm, type FarmDto } from '$lib/utils/farm-adapter';
@@ -30,6 +32,13 @@
 	let loadError = $state<string | null>(null);
 	let filters = $state<FarmFilters>({ ...EMPTY_FARM_FILTERS });
 	let sortBy = $state<FarmSortKey | null>(null);
+	const WELCOME_KEY = 'farm-map-welcome-dismissed';
+	let showWelcome = $state(!localStorage.getItem(WELCOME_KEY));
+
+	function closeWelcome() {
+		localStorage.setItem(WELCOME_KEY, '1');
+		showWelcome = false;
+	}
 
 	// Filter first, then sort; both the list and the map show this subset.
 	const visibleFarms = $derived(
@@ -98,6 +107,7 @@
 	/>
 {:else}
 	<div class="farm-map-shell">
+		<FarmMapTopBar />
 		<AnnouncementBar onLayoutChange={() => map?.resize()} />
 		<div class="farm-map-page">
 			<FarmListSidebar
@@ -119,4 +129,8 @@
 			</div>
 		</div>
 	</div>
+{/if}
+
+{#if showWelcome}
+	<FarmerWelcomeModal onDismiss={closeWelcome} />
 {/if}
