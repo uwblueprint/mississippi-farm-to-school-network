@@ -1,12 +1,16 @@
-/* global process, performance, fetch, console */
+/* global process, performance, fetch, console, URL */
 // Usage: node scripts/measure-latency.mjs <baseUrl> [runs]
 // Set TOKEN=<firebase id token> to include the signed-in pages (/admin, /farmer/farms).
+// Set VERCEL_BYPASS=<secret> to measure a protected Vercel preview deployment.
 // The first request to each target is excluded from p50/p95 so a cold start doesn't skew them.
 
 const baseUrl = new URL(process.argv[2] ?? 'http://localhost:5173').origin;
 const runs = Number(process.argv[3] ?? 20);
 const token = process.env.TOKEN;
-const headers = token ? { cookie: `token=${token}` } : {};
+const headers = {
+	...(token ? { cookie: `token=${token}` } : {}),
+	...(process.env.VERCEL_BYPASS ? { 'x-vercel-protection-bypass': process.env.VERCEL_BYPASS } : {})
+};
 
 async function timed(path) {
 	const start = performance.now();
