@@ -15,7 +15,7 @@
 
 <script lang="ts">
 	import { page } from '$app/state';
-	import logoDefault from '$lib/assets/favicon.svg';
+	import logoDefault from '$lib/assets/mfsnLogo.png';
 	import ProfileMenu from '$lib/components/ProfileMenu.svelte';
 
 	interface Props {

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import '../app.css';
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
+	import favicon from '$lib/assets/mfsnLogo.png';
 	import { subscribeAuthTokenCookie } from '$lib/auth';
 	import { beforeNavigate } from '$app/navigation';
 	import { markClientNavigation } from '$lib/loadProgress';

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ProfileMenu from '$lib/components/ProfileMenu.svelte';
+	import mfsnLogo from '$lib/assets/mfsnLogo.png';
 
 	interface Props {
 		adminName: string;
@@ -25,7 +26,7 @@
 	<div class="admin-sidebar__top">
 		<img
 			class="admin-sidebar__logo"
-			src="/images/mfsnLogo.svg"
+			src={mfsnLogo}
 			alt="Mississippi Farm to School Network's logo"
 		/>
 		<hr class="admin-sidebar__divider" />
