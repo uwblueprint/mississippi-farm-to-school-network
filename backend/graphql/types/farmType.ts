@@ -82,6 +82,11 @@ const farmType = gql`
     no image. Lets list views show a photo without an N+1 of filesByFarm calls.
     """
     primary_image_url: String
+    """
+    All of the farm's uploaded images (see imageResolvers). Lets the public map
+    load every farm's photos in one request instead of one getImages call per farm.
+    """
+    images: [Image!]!
   }
 
   """

@@ -1,6 +1,6 @@
 import type { MapFarm } from '$lib/types/farm';
 import { getMarkerType } from '$lib/utils/farm-tags';
-import { DEFAULT_FARM_COVER } from '$lib/utils/farm-images';
+import { displayImagesFromFarmImages, type FarmImageDto } from '$lib/utils/farm-images';
 
 /** Subset of FarmDTO fields returned by `/api/farms`. */
 export type FarmDto = Omit<
@@ -8,12 +8,10 @@ export type FarmDto = Omit<
 	'markerType' | 'imageUrls' | 'thumbnailUrl' | 'cities_served'
 > & {
 	cities_served: string[] | null;
+	images?: FarmImageDto[];
 };
 
-/**
- * Normalize API FarmDTO JSON into MapFarm (adds marker + empty display images).
- * Call `resolveFarmDisplayImages` afterward to fill signed URLs.
- */
+/** Normalize API FarmDTO JSON into MapFarm (adds marker + ordered display images). */
 export function farmDtoToMapFarm(dto: FarmDto): MapFarm {
 	const farm: MapFarm = {
 		id: dto.id,
@@ -48,8 +46,7 @@ export function farmDtoToMapFarm(dto: FarmDto): MapFarm {
 		createdAt: dto.createdAt,
 		updatedAt: dto.updatedAt,
 		markerType: 'farm',
-		imageUrls: [],
-		thumbnailUrl: DEFAULT_FARM_COVER
+		...displayImagesFromFarmImages(dto.images ?? [], dto.cover_photo, dto.carousel_photos ?? [])
 	};
 
 	farm.markerType = getMarkerType(farm);

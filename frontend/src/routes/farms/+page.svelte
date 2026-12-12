@@ -17,7 +17,6 @@
 		type FarmFilters,
 		type FarmSortKey
 	} from '$lib/utils/farm-filters';
-	import { resolveFarmDisplayImages } from '$lib/utils/farm-images';
 	import type { MapFarm } from '$lib/types/farm';
 	import '$lib/styles/map/farm-map.css';
 
@@ -60,13 +59,7 @@
 				return;
 			}
 
-			const mapped = ((body.farms ?? []) as FarmDto[]).map(farmDtoToMapFarm);
-			farms = await Promise.all(
-				mapped.map(async (farm) => {
-					const images = await resolveFarmDisplayImages(farm);
-					return { ...farm, ...images };
-				})
-			);
+			farms = ((body.farms ?? []) as FarmDto[]).map(farmDtoToMapFarm);
 		} catch {
 			loadError = 'Network error. Check your connection and try again.';
 			farms = [];

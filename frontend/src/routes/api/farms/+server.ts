@@ -31,6 +31,7 @@ const FARM_FIELDS = `
 	delivery_details
 	cover_photo
 	carousel_photos
+	images { id index url contentType }
 	status
 	createdAt
 	updatedAt

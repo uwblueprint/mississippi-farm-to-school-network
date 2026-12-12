@@ -24,6 +24,8 @@ const fileStorageService: IFileStorageService = new FileStorageService(defaultBu
 const imageService: IImageService = new ImageService();
 const farmService: IFarmService = new FarmService();
 
+type ResolvedImage = ImageDTO & { url?: string };
+
 function buildStorageKey(farmId: string, imageId: string): string {
   return `farms/${farmId}/${imageId}`;
 }
@@ -32,7 +34,30 @@ const imageResolvers = {
   Image: {
     farmId: (image: ImageDTO): string => image.farm_id,
     contentType: (image: ImageDTO): string => image.content_type,
-    url: (image: ImageDTO): Promise<string> => fileStorageService.getFile(image.storage_key),
+    url: (image: ResolvedImage): Promise<string> | string =>
+      image.url ?? fileStorageService.getFile(image.storage_key),
+  },
+  // The parent farm was already visibility-checked by whichever query returned it.
+  FarmDTO: {
+    // URLs are resolved here so one missing file drops that image instead of
+    // failing the whole farms list through the non-null Image.url field.
+    images: async (farm: { id: string }): Promise<ResolvedImage[]> => {
+      try {
+        const images = await imageService.getImagesByFarm(farm.id);
+        const resolved = await Promise.all(
+          images.map(async (image): Promise<ResolvedImage | null> => {
+            try {
+              return { ...image, url: await fileStorageService.getFile(image.storage_key) };
+            } catch {
+              return null;
+            }
+          })
+        );
+        return resolved.filter((image): image is ResolvedImage => image !== null);
+      } catch {
+        return [];
+      }
+    },
   },
   Query: {
     getImages: async (
