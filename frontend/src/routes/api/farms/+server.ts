@@ -88,5 +88,10 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 	}
 
 	const farms = useProximity ? payload.data.farmsByProximity : payload.data.farms;
-	return json({ ok: true, farms });
+	// Cached by Vercel's CDN, not browsers. Keep well under the 60-minute expiry
+	// of the signed image URLs in the response.
+	return json(
+		{ ok: true, farms },
+		{ headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' } }
+	);
 };
