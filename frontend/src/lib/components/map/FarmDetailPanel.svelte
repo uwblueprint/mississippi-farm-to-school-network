@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { MapFarm } from '$lib/types/farm';
 	import { getFarmProducts, getFarmTags, getTagColor } from '$lib/utils/farm-tags';
+	import { DEFAULT_FARM_COVER } from '$lib/utils/farm-images';
 
 	interface Props {
 		farm: MapFarm;
@@ -56,7 +57,7 @@
 			<div class="farm-detail-panel__hero-wrap">
 				<img
 					class="farm-detail-panel__hero"
-					src={farm.imageUrls[activeImageIndex] ?? farm.thumbnailUrl}
+					src={farm.imageUrls[activeImageIndex] ?? DEFAULT_FARM_COVER}
 					alt={farm.farm_name}
 				/>
 				{#if hasMultipleImages}

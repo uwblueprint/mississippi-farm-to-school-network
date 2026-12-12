@@ -1,10 +1,6 @@
 import { refreshAuthTokenCookie } from '$lib/auth';
 import { preparePhoto } from '$lib/utils/prepare-photo';
-
-type ImageDimensions = {
-	width: number;
-	height: number;
-};
+import { resizePhoto } from '$lib/utils/resize-photo';
 
 type ApiErrorBody = {
 	ok?: boolean;
@@ -25,22 +21,14 @@ function postJson(url: string, body: unknown): Promise<Response> {
 	});
 }
 
-async function getImageDimensions(file: File): Promise<ImageDimensions> {
-	const bitmap = await createImageBitmap(file);
-	const dimensions = { width: bitmap.width, height: bitmap.height };
-	bitmap.close();
-	return dimensions;
-}
-
 /**
  * Upload one photo to GCS via signed URL and register it in the `images`
  * collection. Returns the new image id (also used as cover_photo /
  * carousel_photos entries).
  */
 export async function uploadFarmPhoto(farmId: string, original: File): Promise<string> {
-	const file = await preparePhoto(original);
+	const { file, dimensions } = await resizePhoto(await preparePhoto(original));
 	const contentType = file.type;
-	const dimensions = await getImageDimensions(file);
 	await refreshAuthTokenCookie();
 
 	const requestRes = await postJson('/api/farm-images/request-upload', { farmId, contentType });
@@ -55,7 +43,7 @@ export async function uploadFarmPhoto(farmId: string, original: File): Promise<s
 		body: file
 	});
 	if (!putRes.ok) {
-		throw new Error(`Failed to upload ${file.name} to storage.`);
+		throw new Error(`Failed to upload ${original.name} to storage.`);
 	}
 
 	const confirmRes = await postJson('/api/farm-images/confirm-upload', {
@@ -67,7 +55,7 @@ export async function uploadFarmPhoto(farmId: string, original: File): Promise<s
 	});
 	const confirmBody = await confirmRes.json();
 	if (!confirmRes.ok || !confirmBody.ok) {
-		throw new Error(apiErrorMessage(confirmBody, `Failed to register ${file.name}.`));
+		throw new Error(apiErrorMessage(confirmBody, `Failed to register ${original.name}.`));
 	}
 
 	return confirmBody.image.id as string;
