@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import mapboxgl from 'mapbox-gl';
-	import MapboxGeocoder from '@mapbox/mapbox-gl-geocoder';
+	import type MapboxGeocoder from '@mapbox/mapbox-gl-geocoder';
 	import type { Map as MapboxMap } from 'mapbox-gl';
 
 	import 'mapbox-gl/dist/mapbox-gl.css';
@@ -22,19 +21,32 @@
 		const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 		if (!token) return;
 
-		geocoder?.onRemove();
-		geocoder = new MapboxGeocoder({
-			accessToken: token,
-			mapboxgl,
-			marker: false,
-			countries: 'us',
-			bbox: [-91.7, 30.1, -88.4, 35.0],
-			placeholder: 'Search Location'
-		});
+		const activeMap = map;
+		const target = container;
+		let cancelled = false;
 
-		container.appendChild(geocoder.onAdd(map));
+		// Loaded lazily so Mapbox stays out of the page's initial bundle. By the time a map
+		// exists, FarmMap has already downloaded mapbox-gl, so this reuses that chunk.
+		Promise.all([import('mapbox-gl'), import('@mapbox/mapbox-gl-geocoder')])
+			.then(([{ default: mapboxgl }, { default: Geocoder }]) => {
+				if (cancelled) return;
+				geocoder?.onRemove();
+				geocoder = new Geocoder({
+					accessToken: token,
+					mapboxgl,
+					marker: false,
+					countries: 'us',
+					bbox: [-91.7, 30.1, -88.4, 35.0],
+					placeholder: 'Search Location'
+				});
+				target.appendChild(geocoder.onAdd(activeMap));
+			})
+			.catch(() => {
+				// Chunk failed to download; the map still works without location search.
+			});
 
 		return () => {
+			cancelled = true;
 			geocoder?.onRemove();
 			geocoder = null;
 		};

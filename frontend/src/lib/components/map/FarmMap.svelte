@@ -1,8 +1,14 @@
+<script module lang="ts">
+	// Mapbox is ~1.7 MB, so it loads as its own chunk instead of blocking the page.
+	// Starting the download here (when this file loads) rather than in onMount lets it
+	// run in parallel with rendering the rest of the page and fetching the farms.
+	const mapboxReady = import('mapbox-gl');
+</script>
+
 <script lang="ts">
 	import { mount, onMount, onDestroy, unmount, untrack } from 'svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import mapboxgl from 'mapbox-gl';
-	import type { Map as MapboxMap, MapboxGeoJSONFeature } from 'mapbox-gl';
+	import type { Map as MapboxMap, MapboxGeoJSONFeature, Popup } from 'mapbox-gl';
 
 	import FarmDetailCard from '$lib/components/map/FarmDetailCard.svelte';
 	import MapLegend from '$lib/components/map/MapLegend.svelte';
@@ -33,10 +39,13 @@
 	let mapContainer = $state<HTMLDivElement | null>(null);
 	let map = $state<MapboxMap | null>(null);
 	let missingToken = $state(false);
+	let loadFailed = $state(false);
 	let farmsSourceReady = $state(false);
 	let mapSettled = $state(false);
 
-	let farmPopup: mapboxgl.Popup | null = null;
+	let mapboxgl: typeof import('mapbox-gl').default | null = null;
+	let destroyed = false;
+	let farmPopup: Popup | null = null;
 	let farmPopupMount: ReturnType<typeof mount> | null = null;
 	let farmPopupFarmId: string | null = null;
 
@@ -54,6 +63,7 @@
 	}
 
 	function showFarmPopup(activeMap: MapboxMap, farm: MapFarm) {
+		if (!mapboxgl) return;
 		const lngLat: [number, number] = [farm.location.lng, farm.location.lat];
 
 		if (farmPopup && farmPopupFarmId === farm.id) {
@@ -212,14 +222,22 @@
 		});
 	}
 
-	onMount(() => {
+	onMount(async () => {
 		const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 		if (!token) {
 			missingToken = true;
 			return;
 		}
 
-		if (!mapContainer) return;
+		try {
+			mapboxgl = (await mapboxReady).default;
+		} catch {
+			// Chunk failed to download (offline, or a new deploy replaced it).
+			loadFailed = true;
+			return;
+		}
+		// The user may have navigated away while Mapbox was downloading.
+		if (destroyed || !mapContainer) return;
 
 		mapboxgl.accessToken = token;
 		const instance = new mapboxgl.Map({
@@ -286,13 +304,14 @@
 	});
 
 	onDestroy(() => {
+		destroyed = true;
 		clearFarmPopup();
 		map?.remove();
 		map = null;
 	});
 </script>
 
-{#if missingToken}
+{#if missingToken || loadFailed}
 	<div class="farm-map-error">
 		<p>Map unavailable.</p>
 	</div>
