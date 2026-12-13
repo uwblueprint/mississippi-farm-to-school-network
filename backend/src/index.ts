@@ -5,7 +5,6 @@ import { ApolloServer } from 'apollo-server';
 import * as admin from 'firebase-admin';
 
 import executableSchema from '@/graphql';
-import { requestTimingPlugin } from '@/middlewares/requestTiming';
 import { initializeFirebaseAdmin } from '@/utilities/firebaseAdmin';
 
 const PORT = process.env.PORT || 3000;
@@ -14,7 +13,6 @@ const firebaseReady = initializeFirebaseAdmin();
 
 const server = new ApolloServer({
   schema: executableSchema,
-  plugins: [requestTimingPlugin],
   context: async ({ req }) => {
     const authHeader = req.headers.authorization || '';
     let firebaseUid: string | undefined;
@@ -37,7 +35,7 @@ const server = new ApolloServer({
 });
 
 server.listen({ port: Number(PORT) }).then(({ url }: { url: string }) => {
-  console.log(`🚀 Server is running at ${url} (booted in ${process.uptime().toFixed(2)}s)`);
+  console.log(`🚀 Server is running at ${url}`);
   if (firebaseReady) {
     console.log('Firebase Admin initialized (Auth + Firestore + Storage).');
   } else {
