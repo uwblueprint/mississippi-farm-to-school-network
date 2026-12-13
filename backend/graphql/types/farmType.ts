@@ -163,6 +163,11 @@ const farmType = gql`
   }
 
   type Query {
+    """
+    Approved, non-archived farms for the public map, or any farms for admins.
+    Omit pageNumber and pageSize to get every matching farm; pass both to paginate
+    (at most 100 per page).
+    """
     farms(filter: FarmFilter, pageNumber: Int, pageSize: Int): [FarmDTO!]!
     myFarms: [FarmDTO!]!
     farmsByProximity(lat: Float!, lng: Float!, radiusKm: Float!): [FarmDTO!]!
