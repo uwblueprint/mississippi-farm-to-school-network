@@ -7,8 +7,8 @@ export interface IFileStorageService {
    * Retrieves a signed URL for accessing a file
    * @param fileName name of file
    * @param expirationTimeMinutes expiration time in minutes for generated URL (default: 60)
-   * @returns Signed URL to access the file
-   * @throws Error if file does not exist or retrieval fails
+   * @returns Signed URL to access the file; for a file that doesn't exist, the URL 404s
+   * @throws Error if signing fails
    */
   getFile(fileName: string, expirationTimeMinutes?: number): Promise<string>;
 
