@@ -406,4 +406,6 @@ export type ImageDTO = {
   size: number;
   dimensions: ImageDimensionsDTO;
   index: number;
+  /** Small copy used by farm list cards; absent on photos uploaded before thumbnails. */
+  thumbnail_key?: string;
 };

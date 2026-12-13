@@ -67,7 +67,12 @@ const mutation = imageResolvers.Mutation as unknown as {
     parent: unknown,
     args: { farmId: string; contentType: string },
     context: AuthContext
-  ) => Promise<{ uploadUrl: string; imageId: string; storageKey: string }>;
+  ) => Promise<{
+    uploadUrl: string;
+    thumbnailUploadUrl: string;
+    imageId: string;
+    storageKey: string;
+  }>;
   uploadImageToFarm: (
     parent: unknown,
     args: { input: Record<string, unknown> },
@@ -140,10 +145,12 @@ describe('imageResolvers.Mutation.requestImageUploadUrl', () => {
 
     expect(result).toEqual({
       uploadUrl: 'https://upload.example/signed',
+      thumbnailUploadUrl: 'https://upload.example/signed',
       imageId: 'img-uuid',
       storageKey: 'farms/farm-1/img-uuid',
     });
     expect(mockGetUploadUrl).toHaveBeenCalledWith('farms/farm-1/img-uuid', 'image/jpeg');
+    expect(mockGetUploadUrl).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb', 'image/jpeg');
     expect(mockRequireOwnerOrAdmin).toHaveBeenCalledWith(authContext, 'owner-1');
   });
 });
@@ -177,7 +184,8 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
       'image/jpeg',
       2048,
       { width: 100, height: 200 },
-      7
+      7,
+      undefined
     );
     expect(result.index).toBe(7);
   });
@@ -193,7 +201,73 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
       'image/jpeg',
       2048,
       { width: 100, height: 200 },
-      0
+      0,
+      undefined
+    );
+  });
+
+  test('records the thumbnail key when the small copy was uploaded', async () => {
+    await mutation.uploadImageToFarm(
+      undefined,
+      { input: { ...baseInput, hasThumbnail: true } },
+      authContext
+    );
+
+    expect(mockFileExists).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb');
+    expect(mockCreateImageRecord).toHaveBeenCalledWith(
+      'img-uuid',
+      'farm-1',
+      'farms/farm-1/img-uuid',
+      'image/jpeg',
+      2048,
+      { width: 100, height: 200 },
+      7,
+      'farms/farm-1/img-uuid-thumb'
+    );
+  });
+
+  test('saves the image without a thumbnail when the small copy never arrived', async () => {
+    mockFileExists.mockImplementation(async (key: string) => !key.endsWith('-thumb'));
+
+    await mutation.uploadImageToFarm(
+      undefined,
+      { input: { ...baseInput, hasThumbnail: true } },
+      authContext
+    );
+
+    expect(mockCreateImageRecord).toHaveBeenCalledWith(
+      'img-uuid',
+      'farm-1',
+      'farms/farm-1/img-uuid',
+      'image/jpeg',
+      2048,
+      { width: 100, height: 200 },
+      7,
+      undefined
+    );
+  });
+
+  test('drops an oversized small copy but still saves the image', async () => {
+    mockGetFileSize.mockImplementation(async (key: string) =>
+      key.endsWith('-thumb') ? 15 * 1024 * 1024 : 2048
+    );
+
+    await mutation.uploadImageToFarm(
+      undefined,
+      { input: { ...baseInput, hasThumbnail: true } },
+      authContext
+    );
+
+    expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb');
+    expect(mockCreateImageRecord).toHaveBeenCalledWith(
+      'img-uuid',
+      'farm-1',
+      'farms/farm-1/img-uuid',
+      'image/jpeg',
+      2048,
+      { width: 100, height: 200 },
+      7,
+      undefined
     );
   });
 
@@ -240,7 +314,8 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
       'image/jpeg',
       4096,
       { width: 100, height: 200 },
-      7
+      7,
+      undefined
     );
   });
 });

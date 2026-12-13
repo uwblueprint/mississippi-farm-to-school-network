@@ -30,6 +30,10 @@ function buildStorageKey(farmId: string, imageId: string): string {
   return `farms/${farmId}/${imageId}`;
 }
 
+function buildThumbnailKey(storageKey: string): string {
+  return `${storageKey}-thumb`;
+}
+
 const imageResolvers = {
   Image: {
     farmId: (image: ImageDTO): string => image.farm_id,
@@ -84,7 +88,12 @@ const imageResolvers = {
       _parent: undefined,
       { farmId, contentType }: { farmId: string; contentType: string },
       context: AuthContext
-    ): Promise<{ uploadUrl: string; imageId: string; storageKey: string }> => {
+    ): Promise<{
+      uploadUrl: string;
+      thumbnailUploadUrl: string;
+      imageId: string;
+      storageKey: string;
+    }> => {
       await authHelper.requireAuth(context);
       const farm = await farmService.getFarmById(farmId);
       await authHelper.requireOwnerOrAdmin(context, farm.owner_user_id);
@@ -96,8 +105,13 @@ const imageResolvers = {
       const imageId = randomUUID();
       const storageKey = buildStorageKey(farmId, imageId);
       const uploadUrl = await fileStorageService.getUploadUrl(storageKey, contentType);
+      // The browser always makes the small copy a JPEG.
+      const thumbnailUploadUrl = await fileStorageService.getUploadUrl(
+        buildThumbnailKey(storageKey),
+        'image/jpeg'
+      );
 
-      return { uploadUrl, imageId, storageKey };
+      return { uploadUrl, thumbnailUploadUrl, imageId, storageKey };
     },
     uploadImageToFarm: async (
       _parent: undefined,
@@ -111,6 +125,7 @@ const imageResolvers = {
           size: number;
           dimensions: ImageDimensionsDTO;
           index?: number | null;
+          hasThumbnail?: boolean | null;
         };
       },
       context: AuthContext
@@ -136,6 +151,20 @@ const imageResolvers = {
         throw new UserInputError(oversizedImageMessage(size));
       }
 
+      // The small copy is only a speed-up: if it's missing or too large, the image is
+      // still saved and cards use the full photo.
+      let thumbnailKey: string | undefined;
+      if (input.hasThumbnail) {
+        const candidate = buildThumbnailKey(storageKey);
+        if (await fileStorageService.fileExists(candidate)) {
+          if ((await fileStorageService.getFileSize(candidate)) <= MAX_UPLOAD_BYTES) {
+            thumbnailKey = candidate;
+          } else {
+            await fileStorageService.deleteFile(candidate).catch(() => {});
+          }
+        }
+      }
+
       const index =
         input.index === undefined || input.index === null
           ? await imageService.getNextIndex(input.farmId)
@@ -148,7 +177,8 @@ const imageResolvers = {
         input.contentType,
         size,
         input.dimensions,
-        index
+        index,
+        thumbnailKey
       );
     },
     modifyImage: async (
@@ -190,6 +220,9 @@ const imageResolvers = {
       await authHelper.requireOwnerOrAdmin(context, farm.owner_user_id);
 
       await fileStorageService.deleteFile(image.storage_key);
+      if (image.thumbnail_key) {
+        await fileStorageService.deleteFile(image.thumbnail_key).catch(() => {});
+      }
       await imageService.deleteImageRecord(imageId);
       return true;
     },

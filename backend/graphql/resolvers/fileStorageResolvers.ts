@@ -246,7 +246,8 @@ const fileStorageResolvers = {
           const byId = (id?: string | null) =>
             id ? images.find((image) => image.id === id) : undefined;
           const chosen = byId(farm.cover_photo) ?? byId(farm.carousel_photos?.[0]) ?? images[0];
-          return await fileStorageService.getFile(chosen.storage_key);
+          // Cards show the small copy when the photo has one.
+          return await fileStorageService.getFile(chosen.thumbnail_key ?? chosen.storage_key);
         }
 
         const records = await storedFileService.getRecordsByFarm(farm.id);
