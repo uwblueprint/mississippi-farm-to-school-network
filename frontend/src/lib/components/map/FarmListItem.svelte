@@ -7,10 +7,12 @@
 	interface Props {
 		farm: MapFarm;
 		selected?: boolean;
+		/** Defer the photo until it nears the viewport; leave off for cards visible on load. */
+		lazy?: boolean;
 		onSelect?: (farm: MapFarm) => void;
 	}
 
-	let { farm, selected = false, onSelect }: Props = $props();
+	let { farm, selected = false, lazy = false, onSelect }: Props = $props();
 
 	const tags = $derived(getFarmTags(farm));
 	const distanceLabel = $derived(
@@ -26,7 +28,12 @@
 	class:farm-list-item--selected={selected}
 	onclick={() => onSelect?.(farm)}
 >
-	<img class="farm-list-item__thumb" src={farm.thumbnailUrl} alt="" />
+	<img
+		class="farm-list-item__thumb"
+		src={farm.thumbnailUrl}
+		alt=""
+		loading={lazy ? 'lazy' : 'eager'}
+	/>
 	<div class="farm-list-item__content">
 		{#if distanceLabel}
 			<p class="farm-list-item__distance">{distanceLabel}</p>

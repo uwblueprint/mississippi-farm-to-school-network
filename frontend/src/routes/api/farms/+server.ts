@@ -1,49 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getGraphqlUrl } from '$lib/server/graphql-url';
-
-const FARM_FIELDS = `
-	id
-	owner_user_id
-	usda_farm_id
-	farm_name
-	primary_phone
-	primary_email
-	website
-	social_media
-	farm_address
-	county
-	cities_served
-	location { lat lng }
-	seasonal_products
-	meat_products
-	other_products
-	seasonal_products_detail
-	meat_products_detail
-	other_products_detail
-	growing_practices
-	food_safety_certifications
-	farm_experiences
-	farm_characteristics
-	farm_to_school_sales
-	market_sales_data { market times }
-	f2s_experience
-	delivery_details
-	cover_photo
-	carousel_photos
-	images { id index url contentType }
-	status
-	createdAt
-	updatedAt
-`;
-
-const FARMS_QUERY = `
-	query Farms {
-		farms {
-			${FARM_FIELDS}
-		}
-	}
-`;
+import { FARM_FIELDS, FARMS_QUERY } from '$lib/server/farm-fields';
 
 const FARMS_BY_PROXIMITY_QUERY = `
 	query FarmsByProximity($lat: Float!, $lng: Float!, $radiusKm: Float!) {

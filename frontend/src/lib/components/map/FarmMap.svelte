@@ -1,8 +1,11 @@
 <script module lang="ts">
+	import { browser } from '$app/environment';
+
 	// Mapbox is ~1.7 MB, so it loads as its own chunk instead of blocking the page.
 	// Starting the download here (when this file loads) rather than in onMount lets it
 	// run in parallel with rendering the rest of the page and fetching the farms.
-	const mapboxReady = import('mapbox-gl');
+	// Mapbox needs a browser, so the server render skips it.
+	const mapboxReady = browser ? import('mapbox-gl') : null;
 </script>
 
 <script lang="ts">
@@ -224,7 +227,7 @@
 
 	onMount(async () => {
 		const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
-		if (!token) {
+		if (!token || !mapboxReady) {
 			missingToken = true;
 			return;
 		}

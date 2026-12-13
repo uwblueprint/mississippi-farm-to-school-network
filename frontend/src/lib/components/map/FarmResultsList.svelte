@@ -15,6 +15,9 @@
 
 	let { farms, totalCount, selectedFarmId, loading, error, onSelect, onClearFilters }: Props =
 		$props();
+
+	/** Cards visible without scrolling in the desktop sidebar or the half-open mobile sheet. */
+	const EAGER_PHOTO_COUNT = 4;
 </script>
 
 {#if loading}
@@ -31,7 +34,12 @@
 		</button>
 	</div>
 {:else}
-	{#each farms as farm (farm.id)}
-		<FarmListItem {farm} selected={selectedFarmId === farm.id} {onSelect} />
+	{#each farms as farm, index (farm.id)}
+		<FarmListItem
+			{farm}
+			selected={selectedFarmId === farm.id}
+			lazy={index >= EAGER_PHOTO_COUNT}
+			{onSelect}
+		/>
 	{/each}
 {/if}
