@@ -1,19 +1,16 @@
-import type { MapFarm } from '$lib/types/farm';
+import type { PublicMapFarm } from '$lib/types/farm';
 import { getMarkerType } from '$lib/utils/farm-tags';
-import { displayImagesFromFarmImages, type FarmImageDto } from '$lib/utils/farm-images';
+import { FALLBACK_THUMBNAIL } from '$lib/utils/farm-images';
 
-/** Subset of FarmDTO fields returned by `/api/farms`. */
-export type FarmDto = Omit<
-	MapFarm,
-	'markerType' | 'imageUrls' | 'thumbnailUrl' | 'cities_served'
-> & {
-	cities_served: string[] | null;
-	images?: FarmImageDto[];
+/** FarmDTO fields returned by `/api/farms` (see FARM_FIELDS). */
+export type FarmDto = Omit<PublicMapFarm, 'markerType' | 'thumbnailUrl'> & {
+	/** Signed URL of the cover photo, or null when the farm has none. */
+	primary_image_url: string | null;
 };
 
-/** Normalize API FarmDTO JSON into MapFarm (adds marker + ordered display images). */
-export function farmDtoToMapFarm(dto: FarmDto): MapFarm {
-	const farm: MapFarm = {
+/** Normalize API FarmDTO JSON into PublicMapFarm (adds marker + cover thumbnail). */
+export function farmDtoToMapFarm(dto: FarmDto): PublicMapFarm {
+	const farm: PublicMapFarm = {
 		id: dto.id,
 		owner_user_id: dto.owner_user_id,
 		usda_farm_id: dto.usda_farm_id,
@@ -46,7 +43,7 @@ export function farmDtoToMapFarm(dto: FarmDto): MapFarm {
 		createdAt: dto.createdAt,
 		updatedAt: dto.updatedAt,
 		markerType: 'farm',
-		...displayImagesFromFarmImages(dto.images ?? [], dto.cover_photo, dto.carousel_photos ?? [])
+		thumbnailUrl: dto.primary_image_url ?? FALLBACK_THUMBNAIL
 	};
 
 	farm.markerType = getMarkerType(farm);

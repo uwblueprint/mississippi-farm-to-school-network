@@ -11,7 +11,7 @@ export type FarmImageDto = {
 export const DEFAULT_FARM_COVER = '/images/default-farm-cover.webp';
 
 /** Smaller copy of DEFAULT_FARM_COVER for the list thumbnail and map popup. */
-const FALLBACK_THUMBNAIL = '/images/default-farm-thumb.webp';
+export const FALLBACK_THUMBNAIL = '/images/default-farm-thumb.webp';
 
 /**
  * Order image IDs: cover first, then carousel_photos, then any remaining by index.

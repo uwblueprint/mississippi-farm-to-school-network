@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { userLocation } from '$lib/state/geolocation.svelte';
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 	import { distanceInMiles, formatDistanceLabel } from '$lib/utils/distance';
 	import { getFarmTags, getTagColor } from '$lib/utils/farm-tags';
 
 	interface Props {
-		farm: MapFarm;
+		farm: PublicMapFarm;
 	}
 
 	let { farm }: Props = $props();

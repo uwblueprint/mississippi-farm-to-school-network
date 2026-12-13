@@ -1,4 +1,8 @@
-/** FarmDTO fields the public farm map needs (see FarmDto in $lib/utils/farm-adapter). */
+/**
+ * Fields the public farm map loads for every farm (see PublicMapFarm). Of the photos,
+ * only the cover photo's URL is included: each photo URL is signed per request, so the
+ * detail panel fetches a farm's other photos when it's opened.
+ */
 export const FARM_FIELDS = `
 	id
 	owner_user_id
@@ -28,7 +32,7 @@ export const FARM_FIELDS = `
 	delivery_details
 	cover_photo
 	carousel_photos
-	images { id index url contentType }
+	primary_image_url
 	status
 	createdAt
 	updatedAt

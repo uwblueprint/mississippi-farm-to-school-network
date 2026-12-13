@@ -2,7 +2,7 @@ import { INTEREST_ECE, INTEREST_K12 } from '$lib/utils/admin-farms';
 import type { GeolocationStatus } from '$lib/state/geolocation.svelte';
 import { distanceInMiles } from '$lib/utils/distance';
 import { getFarmProducts, getFarmTags } from '$lib/utils/farm-tags';
-import type { FarmLocation, FarmTag, FoodCategorySection, MapFarm } from '$lib/types/farm';
+import type { FarmLocation, FarmTag, FoodCategorySection, PublicMapFarm } from '$lib/types/farm';
 
 export type FarmFilters = {
 	maxDistance: number | null;
@@ -82,10 +82,10 @@ function matchesAny<T>(selected: T[], farmValues: T[]): boolean {
 }
 
 export function filterFarms(
-	farms: MapFarm[],
+	farms: PublicMapFarm[],
 	filters: FarmFilters,
 	userCoords: FarmLocation | null
-): MapFarm[] {
+): PublicMapFarm[] {
 	return farms.filter((farm) => {
 		if (
 			filters.maxDistance !== null &&
@@ -106,14 +106,14 @@ export function filterFarms(
 	});
 }
 
-const byName = (a: MapFarm, b: MapFarm) =>
+const byName = (a: PublicMapFarm, b: PublicMapFarm) =>
 	a.farm_name.localeCompare(b.farm_name, undefined, { sensitivity: 'base' });
 
 export function sortFarms(
-	farms: MapFarm[],
+	farms: PublicMapFarm[],
 	sortKey: FarmSortKey | null,
 	userCoords: FarmLocation | null
-): MapFarm[] {
+): PublicMapFarm[] {
 	const sorted = [...farms];
 
 	switch (sortKey) {

@@ -20,10 +20,10 @@
 		type FarmFilters,
 		type FarmSortKey
 	} from '$lib/utils/farm-filters';
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 
 	interface Props {
-		farms: MapFarm[];
+		farms: PublicMapFarm[];
 		totalCount: number;
 		filters: FarmFilters;
 		sortBy: FarmSortKey | null;
@@ -49,6 +49,12 @@
 
 	const locationNote = $derived(getLocationNote(userLocation.status));
 
+	// Back to the first page whenever filtering or sorting produces a new list.
+	let page = $derived.by(() => {
+		void farms;
+		return 1;
+	});
+
 	const getDistanceSelection = () => (filters.maxDistance === null ? [] : [filters.maxDistance]);
 	const setDistanceSelection = (next: number[]) => (filters.maxDistance = next[0] ?? null);
 
@@ -67,7 +73,7 @@
 	}
 
 	/** Pin or list tap: half shows the farm card and still leaves its pin in view. */
-	function showFarm(farm: MapFarm | null) {
+	function showFarm(farm: PublicMapFarm | null) {
 		if (!farm) return;
 		selectedFarmId = farm.id;
 		snap = 'half';
@@ -182,10 +188,12 @@
 				<FarmResultsList
 					{farms}
 					{totalCount}
+					{page}
 					{selectedFarmId}
 					{loading}
 					{error}
 					onSelect={showFarm}
+					onPageChange={(next) => (page = next)}
 					onClearFilters={clearFilters}
 				/>
 			</div>

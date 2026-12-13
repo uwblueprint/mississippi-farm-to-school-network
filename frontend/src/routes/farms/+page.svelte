@@ -17,7 +17,7 @@
 		type FarmFilters,
 		type FarmSortKey
 	} from '$lib/utils/farm-filters';
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 	import '$lib/styles/map/farm-map.css';
 
 	let { data } = $props();
@@ -28,7 +28,7 @@
 	let map = $state<MapboxMap | null>(null);
 	let selectedFarmId = $state<string | null>(null);
 	// svelte-ignore state_referenced_locally
-	let farms = $state<MapFarm[]>(data.farms?.map(farmDtoToMapFarm) ?? []);
+	let farms = $state<PublicMapFarm[]>(data.farms?.map(farmDtoToMapFarm) ?? []);
 	// svelte-ignore state_referenced_locally
 	let loading = $state(data.farms === null);
 	let loadError = $state<string | null>(null);

@@ -62,6 +62,12 @@ export type MapFarm = {
 	thumbnailUrl: string;
 };
 
+/**
+ * What the public farm map loads for every farm: all farm fields, but only the cover
+ * photo's URL. The detail panel fetches the rest of a farm's photos when it's opened.
+ */
+export type PublicMapFarm = Omit<MapFarm, 'imageUrls'>;
+
 export type FarmTag =
 	| 'Processing'
 	| 'Pickup Location'

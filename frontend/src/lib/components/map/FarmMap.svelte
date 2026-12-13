@@ -17,14 +17,14 @@
 	import MapLegend from '$lib/components/map/MapLegend.svelte';
 	import { MARKER_META } from '$lib/constants/markers';
 	import { farmsToGeoJSON } from '$lib/utils/farms-geojson';
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 
 	import 'mapbox-gl/dist/mapbox-gl.css';
 
 	interface Props {
-		farms: MapFarm[];
+		farms: PublicMapFarm[];
 		selectedFarmId?: string | null;
-		onSelectFarm?: (farm: MapFarm | null) => void;
+		onSelectFarm?: (farm: PublicMapFarm | null) => void;
 		onMapReady?: (map: MapboxMap) => void;
 		selectionStyle?: 'popup' | 'highlight';
 		bottomInset?: number;
@@ -65,7 +65,7 @@
 		farmPopupFarmId = null;
 	}
 
-	function showFarmPopup(activeMap: MapboxMap, farm: MapFarm) {
+	function showFarmPopup(activeMap: MapboxMap, farm: PublicMapFarm) {
 		if (!mapboxgl) return;
 		const lngLat: [number, number] = [farm.location.lng, farm.location.lat];
 
@@ -100,7 +100,7 @@
 		farmPopupFarmId = farm.id;
 	}
 
-	function findFarmById(id: string | undefined): MapFarm | undefined {
+	function findFarmById(id: string | undefined): PublicMapFarm | undefined {
 		if (!id) return undefined;
 		return farms.find((farm) => farm.id === id);
 	}
