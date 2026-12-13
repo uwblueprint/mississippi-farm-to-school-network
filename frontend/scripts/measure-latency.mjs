@@ -23,7 +23,11 @@ async function farmsPageData() {
 	const start = performance.now();
 	const { body, status } = await timed('/api/farms');
 	const farms = JSON.parse(body).farms ?? [];
-	const needsImageRequests = farms.some((farm) => !farm.images);
+	// New list payload includes primary_image_url (cover). Old payload had images[] or
+	// neither, and the page then fetched /api/farm-images per farm.
+	const coverIncluded =
+		farms.length === 0 || Object.prototype.hasOwnProperty.call(farms[0], 'primary_image_url');
+	const needsImageRequests = !coverIncluded && farms.some((farm) => !farm.images);
 	if (needsImageRequests) {
 		await Promise.all(farms.map((farm) => timed(`/api/farm-images?farmId=${farm.id}`)));
 	}
