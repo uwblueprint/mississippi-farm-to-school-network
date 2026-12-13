@@ -1,6 +1,6 @@
 import { refreshAuthTokenCookie } from '$lib/auth';
 import { preparePhoto } from '$lib/utils/prepare-photo';
-import { resizePhoto } from '$lib/utils/resize-photo';
+import { makeThumbnail, resizePhoto } from '$lib/utils/resize-photo';
 
 type ApiErrorBody = {
 	ok?: boolean;
@@ -22,12 +22,13 @@ function postJson(url: string, body: unknown): Promise<Response> {
 }
 
 /**
- * Upload one photo to GCS via signed URL and register it in the `images`
- * collection. Returns the new image id (also used as cover_photo /
+ * Upload one photo (plus a small copy for list cards) to GCS via signed URLs and
+ * register it in the `images` collection. Returns the new image id (also used as cover_photo /
  * carousel_photos entries).
  */
 export async function uploadFarmPhoto(farmId: string, original: File): Promise<string> {
-	const { file, dimensions } = await resizePhoto(await preparePhoto(original));
+	const prepared = await preparePhoto(original);
+	const { file, dimensions } = await resizePhoto(prepared);
 	const contentType = file.type;
 	await refreshAuthTokenCookie();
 
@@ -46,12 +47,27 @@ export async function uploadFarmPhoto(farmId: string, original: File): Promise<s
 		throw new Error(`Failed to upload ${original.name} to storage.`);
 	}
 
+	// The small copy only speeds up the farm list, so a failure here never fails the upload.
+	let hasThumbnail = false;
+	try {
+		const { file: thumbnail } = await makeThumbnail(prepared);
+		const thumbRes = await fetch(requestBody.thumbnailUploadUrl, {
+			method: 'PUT',
+			headers: { 'Content-Type': thumbnail.type },
+			body: thumbnail
+		});
+		hasThumbnail = thumbRes.ok;
+	} catch {
+		// cards fall back to the full photo
+	}
+
 	const confirmRes = await postJson('/api/farm-images/confirm-upload', {
 		imageId: requestBody.imageId,
 		farmId,
 		contentType,
 		size: file.size,
-		dimensions
+		dimensions,
+		hasThumbnail
 	});
 	const confirmBody = await confirmRes.json();
 	if (!confirmRes.ok || !confirmBody.ok) {

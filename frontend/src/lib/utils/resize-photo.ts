@@ -6,6 +6,10 @@
 const MAX_EDGE = 1600;
 const QUALITY = 0.82;
 
+/** Long edge of the small copy shown on farm list cards (shown at ~100 CSS px, so 2x+). */
+export const THUMBNAIL_EDGE = 400;
+const THUMBNAIL_QUALITY = 0.75;
+
 type Size = { width: number; height: number };
 
 export type ResizedPhoto = {
@@ -15,10 +19,14 @@ export type ResizedPhoto = {
 
 /**
  * Downsizes a prepared JPG/PNG (see preparePhoto) into a JPEG no larger than
- * MAX_EDGE on its long side.
+ * `maxEdge` on its long side (MAX_EDGE by default).
  * @throws Error with a user-facing message when the browser can't process the photo.
  */
-export async function resizePhoto(file: File): Promise<ResizedPhoto> {
+export async function resizePhoto(
+	file: File,
+	maxEdge = MAX_EDGE,
+	quality = QUALITY
+): Promise<ResizedPhoto> {
 	const failed = new Error(`“${file.name}” couldn't be processed. Try a different photo.`);
 	let bitmap: ImageBitmap;
 	try {
@@ -28,7 +36,7 @@ export async function resizePhoto(file: File): Promise<ResizedPhoto> {
 	}
 
 	try {
-		const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+		const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
 		const width = Math.max(1, Math.round(bitmap.width * scale));
 		const height = Math.max(1, Math.round(bitmap.height * scale));
 
@@ -44,7 +52,7 @@ export async function resizePhoto(file: File): Promise<ResizedPhoto> {
 		context.drawImage(bitmap, 0, 0, width, height);
 
 		const blob = await new Promise<Blob | null>((resolve) =>
-			canvas.toBlob(resolve, 'image/jpeg', QUALITY)
+			canvas.toBlob(resolve, 'image/jpeg', quality)
 		);
 		if (!blob) throw failed;
 
@@ -56,4 +64,9 @@ export async function resizePhoto(file: File): Promise<ResizedPhoto> {
 	} finally {
 		bitmap.close();
 	}
+}
+
+/** The small copy of a prepared photo used by farm list cards. */
+export function makeThumbnail(file: File): Promise<ResizedPhoto> {
+	return resizePhoto(file, THUMBNAIL_EDGE, THUMBNAIL_QUALITY);
 }
