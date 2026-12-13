@@ -2,6 +2,9 @@
 	/** Cards per list page; the map still shows every farm. */
 	export const FARM_PAGE_SIZE = 20;
 
+	/** How many thumbs on the page get fetchpriority=high (likely above the fold). */
+	const HIGH_PRIORITY_THUMBS = 5;
+
 	/** First, last, and the pages around `current`, with `null` marking each gap. */
 	function pageLinks(current: number, count: number): (number | null)[] {
 		const links: (number | null)[] = [];
@@ -72,8 +75,14 @@
 	</div>
 {:else}
 	<div bind:this={listTop}></div>
-	{#each pageFarms as farm (farm.id)}
-		<FarmListItem {farm} selected={selectedFarmId === farm.id} {onSelect} />
+	{#each pageFarms as farm, index (farm.id)}
+		<FarmListItem
+			{farm}
+			selected={selectedFarmId === farm.id}
+			eager
+			lcp={index < HIGH_PRIORITY_THUMBS}
+			{onSelect}
+		/>
 	{/each}
 	{#if pageCount > 1}
 		<nav class="farm-map-sidebar__pages" aria-label="Farm list pages">

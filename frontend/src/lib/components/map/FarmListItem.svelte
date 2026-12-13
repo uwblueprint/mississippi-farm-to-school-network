@@ -7,10 +7,14 @@
 	interface Props {
 		farm: PublicMapFarm;
 		selected?: boolean;
+		/** Load right away (cards on the current list page). */
+		eager?: boolean;
+		/** Ask the browser to fetch this thumb sooner (first few above-the-fold cards). */
+		lcp?: boolean;
 		onSelect?: (farm: PublicMapFarm) => void;
 	}
 
-	let { farm, selected = false, onSelect }: Props = $props();
+	let { farm, selected = false, eager = false, lcp = false, onSelect }: Props = $props();
 
 	const tags = $derived(getFarmTags(farm));
 	const distanceLabel = $derived(
@@ -26,7 +30,13 @@
 	class:farm-list-item--selected={selected}
 	onclick={() => onSelect?.(farm)}
 >
-	<img class="farm-list-item__thumb" src={farm.thumbnailUrl} alt="" loading="lazy" />
+	<img
+		class="farm-list-item__thumb"
+		src={farm.thumbnailUrl}
+		alt=""
+		loading={eager ? 'eager' : 'lazy'}
+		fetchpriority={lcp ? 'high' : undefined}
+	/>
 	<div class="farm-list-item__content">
 		{#if distanceLabel}
 			<p class="farm-list-item__distance">{distanceLabel}</p>
