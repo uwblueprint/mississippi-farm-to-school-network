@@ -1,11 +1,34 @@
 <script module lang="ts">
-	import { browser } from '$app/environment';
-
-	// Mapbox is ~1.7 MB, so it loads as its own chunk instead of blocking the page.
-	// Starting the download here (when this file loads) rather than in onMount lets it
-	// run in parallel with rendering the rest of the page and fetching the farms.
-	// Mapbox needs a browser, so the server render skips it.
-	const mapboxReady = browser ? import('mapbox-gl') : null;
+	/**
+	 * Resolves once the page has loaded, its first paint is on screen, and the browser
+	 * is idle. Mapbox is ~1.7 MB and takes seconds of main-thread time to start on a
+	 * phone, so it waits until the farm list and its photos are showing. Chrome can
+	 * paint for the first time after the load event, so load alone isn't enough.
+	 */
+	function afterPageLoad(): Promise<void> {
+		return new Promise((resolve) => {
+			const idle = () => {
+				if ('requestIdleCallback' in window)
+					requestIdleCallback(() => resolve(), { timeout: 2000 });
+				else setTimeout(resolve, 0);
+			};
+			const afterFirstPaint = () => {
+				const painted = performance.getEntriesByName('first-contentful-paint').length > 0;
+				if (painted || !PerformanceObserver.supportedEntryTypes?.includes('paint')) {
+					idle();
+					return;
+				}
+				const observer = new PerformanceObserver((list) => {
+					if (list.getEntriesByName('first-contentful-paint').length === 0) return;
+					observer.disconnect();
+					idle();
+				});
+				observer.observe({ type: 'paint', buffered: true });
+			};
+			if (document.readyState === 'complete') afterFirstPaint();
+			else window.addEventListener('load', afterFirstPaint, { once: true });
+		});
+	}
 </script>
 
 <script lang="ts">
@@ -227,13 +250,16 @@
 
 	onMount(async () => {
 		const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
-		if (!token || !mapboxReady) {
+		if (!token) {
 			missingToken = true;
 			return;
 		}
 
+		await afterPageLoad();
+		if (destroyed) return;
+
 		try {
-			mapboxgl = (await mapboxReady).default;
+			mapboxgl = (await import('mapbox-gl')).default;
 		} catch {
 			// Chunk failed to download (offline, or a new deploy replaced it).
 			loadFailed = true;
