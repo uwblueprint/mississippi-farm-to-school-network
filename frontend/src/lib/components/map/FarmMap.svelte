@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { mount, onMount, onDestroy, unmount, untrack } from 'svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import mapboxgl from 'mapbox-gl';
 	import type { Map as MapboxMap, MapboxGeoJSONFeature } from 'mapbox-gl';
 
@@ -33,6 +34,7 @@
 	let map = $state<MapboxMap | null>(null);
 	let missingToken = $state(false);
 	let farmsSourceReady = $state(false);
+	let mapSettled = $state(false);
 
 	let farmPopup: mapboxgl.Popup | null = null;
 	let farmPopupMount: ReturnType<typeof mount> | null = null;
@@ -233,6 +235,12 @@
 			addFarmLayers(instance);
 			wireMapEvents(instance);
 			farmsSourceReady = true;
+			mapSettled = true;
+		});
+		// A failure before 'load' (bad token, style unreachable) means it will never load;
+		// stop the loader rather than spin forever.
+		instance.on('error', () => {
+			mapSettled = true;
 		});
 
 		map = instance;
@@ -291,4 +299,11 @@
 {:else}
 	<div class="farm-map-canvas" bind:this={mapContainer}></div>
 	<MapLegend />
+	{#if !mapSettled}
+		<!-- Covers just the map while Mapbox loads. On mobile, centered in the part of
+		     the map the bottom sheet doesn't cover. -->
+		<div class="farm-map-loading" style:padding-bottom="{bottomInset}px">
+			<Spinner />
+		</div>
+	{/if}
 {/if}

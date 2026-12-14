@@ -4,6 +4,7 @@
 	import { onAuthStateChanged } from 'firebase/auth';
 
 	import AdminSidebar from '$lib/components/admin/AdminSidebar.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import { getDisplayName, resolveUserRole } from '$lib/auth';
 	import { getFirebaseAuth } from '$lib/firebase';
@@ -39,10 +40,24 @@
 	});
 </script>
 
-{#if isAdmin}
-	<div class="admin-shell">
-		<AdminSidebar {adminName} />
+<!-- The sidebar shows right away; only the content area waits on the role check. -->
+<div class="admin-shell">
+	<AdminSidebar {adminName} />
+	{#if isAdmin}
 		{@render children()}
-	</div>
+	{:else}
+		<div class="admin-shell__loading">
+			<Spinner />
+		</div>
+	{/if}
+</div>
+{#if isAdmin}
 	<ToastHost />
 {/if}
+
+<style>
+	.admin-shell__loading {
+		flex: 1;
+		min-width: 0;
+	}
+</style>

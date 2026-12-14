@@ -16,6 +16,8 @@
 		href?: string;
 		type?: 'button' | 'submit' | 'reset';
 		disabled?: boolean;
+		/** Shows the loading circle inside the button (and disables it) while its action runs. */
+		loading?: boolean;
 		/** Stretch to fill the container width (e.g. the full-width Save). */
 		block?: boolean;
 		/** 'sm' is the compact header button (Settings Edit / Save Changes). */
@@ -37,6 +39,7 @@
 		href,
 		type = 'button',
 		disabled = false,
+		loading = false,
 		block = false,
 		size = 'md',
 		label,
@@ -62,6 +65,9 @@
 </script>
 
 {#snippet inner()}
+	{#if loading}
+		<span class="action-btn__spinner" aria-hidden="true"></span>
+	{/if}
 	{#if iconLeft}
 		<span class="action-btn__icon">{@render iconLeft()}</span>
 	{/if}
@@ -80,7 +86,14 @@
 		{@render inner()}
 	</a>
 {:else}
-	<button {type} class={classes} {disabled} {onclick} {...rest}>
+	<button
+		{type}
+		class={classes}
+		disabled={disabled || loading}
+		aria-busy={loading || undefined}
+		{onclick}
+		{...rest}
+	>
 		{@render inner()}
 	</button>
 {/if}
@@ -119,6 +132,31 @@
 
 	.action-btn--block {
 		width: 100%;
+	}
+
+	/* The same loading circle as Spinner.svelte, sized to sit inside a button. */
+	.action-btn__spinner {
+		flex-shrink: 0;
+		width: 18px;
+		height: 18px;
+		margin-right: 6px;
+		box-sizing: border-box;
+		border-radius: 50%;
+		border: 2.5px solid color-mix(in srgb, currentColor 30%, transparent);
+		border-top-color: currentColor;
+		animation: action-btn-spin 0.8s linear infinite;
+	}
+
+	@keyframes action-btn-spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.action-btn__spinner {
+			animation-duration: 2.4s;
+		}
 	}
 
 	/* Big full-width Save — CTA/Button 2 */

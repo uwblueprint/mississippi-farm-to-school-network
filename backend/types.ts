@@ -25,6 +25,9 @@ export type EmailActionButton = {
   href: string;
 };
 
+export type EmailTextPart = string | { bold: string };
+export type EmailParagraph = EmailTextPart[];
+
 export type EmailChangeEntry = {
   field: string;
   previous: string;
@@ -34,6 +37,9 @@ export type EmailChangeEntry = {
 export type EmailTemplateData = {
   title?: string;
   body?: string;
+  paragraphs?: EmailParagraph[];
+  paragraphsAfterReason?: EmailParagraph[];
+  closingText?: string;
   actionButton?: EmailActionButton;
   previewText?: string;
   footerText?: string;

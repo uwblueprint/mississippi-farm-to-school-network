@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AnnouncementForm from '$lib/components/announcements/AnnouncementForm.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 
 	let { data } = $props();
 </script>
@@ -10,14 +11,21 @@
 
 <div class="announcement-page">
 	<div class="page-inner">
-		{#if data.announcement}
-			{#key data.announcement.id}
-				<AnnouncementForm heading="Edit Announcement" announcement={data.announcement} />
-			{/key}
-		{:else}
-			<h1 class="not-found-heading">Announcement not found</h1>
+		{#await data.announcement}
+			<Spinner />
+		{:then announcement}
+			{#if announcement}
+				{#key announcement.id}
+					<AnnouncementForm heading="Edit Announcement" {announcement} />
+				{/key}
+			{:else}
+				<h1 class="not-found-heading">Announcement not found</h1>
+				<a class="back-link" href="/admin/announcements">Back to Manage Announcements</a>
+			{/if}
+		{:catch}
+			<p class="admin-empty-state">Couldn't load this announcement. Please try again.</p>
 			<a class="back-link" href="/admin/announcements">Back to Manage Announcements</a>
-		{/if}
+		{/await}
 	</div>
 </div>
 
