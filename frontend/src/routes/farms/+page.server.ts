@@ -9,7 +9,14 @@ const FARMS_TIMEOUT_MS = 4000;
 
 const MOBILE_USER_AGENT = /Mobi|Android|iPhone|iPod/i;
 
-export const load: PageServerLoad = async ({ fetch, request, setHeaders }) => {
+export const load: PageServerLoad = async ({ fetch, request, cookies, setHeaders }) => {
+	// This response also carries the root layout's `user`, so a signed-in copy must
+	// never be reused: not from the HTTP cache, and not from the back/forward cache
+	// after sign-out. Farm-list caching lives on GET /api/farms, which has no user.
+	if (cookies.get('token')) {
+		setHeaders({ 'cache-control': 'private, no-store' });
+	}
+
 	// The mobile and desktop layouts are different components, chosen in the browser
 	// by screen width; this guess lets the server render the likely one.
 	const isMobileGuess =
@@ -22,10 +29,6 @@ export const load: PageServerLoad = async ({ fetch, request, setHeaders }) => {
 			fetch: (input, init) =>
 				fetch(input, { ...init, signal: AbortSignal.timeout(FARMS_TIMEOUT_MS) })
 		});
-		// Lets the visitor's browser reuse these farms (also for in-app navigation back to
-		// /farms) for a minute. `private` keeps shared caches out, since the HTML differs
-		// by device. Only set on success, so a failed load is never cached.
-		setHeaders({ 'cache-control': 'private, max-age=60' });
 		return { farms, isMobileGuess };
 	} catch {
 		return { farms: null, isMobileGuess };
