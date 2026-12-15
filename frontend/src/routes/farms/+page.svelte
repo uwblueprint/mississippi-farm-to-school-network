@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page } from '$app/state';
+	import { invalidate } from '$app/navigation';
+	import { navigating, page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { Map as MapboxMap } from 'mapbox-gl';
 
@@ -10,6 +11,7 @@
 	import FarmsMobileLayout from '$lib/components/map/FarmsMobileLayout.svelte';
 	import AnnouncementBar from '$lib/components/map/AnnouncementBar.svelte';
 	import FarmerWelcomeModal from '$lib/components/map/FarmerWelcomeModal.svelte';
+	import { subscribeAuthTokenCookie } from '$lib/auth';
 	import { setAnnouncements } from '$lib/state/announcementBar.svelte';
 	import { requestUserLocation, userLocation } from '$lib/state/geolocation.svelte';
 	import { farmDtoToMapFarm, type FarmDto } from '$lib/utils/farm-adapter';
@@ -49,8 +51,8 @@
 			return true;
 		}
 	}
-	// Signed-in admins and farmers already know what they're here for.
-	let showWelcome = $state(!page.data.user && !welcomeDismissed());
+	// Decided in the browser (see syncUser): the server can't read the dismissal.
+	let showWelcome = $state(false);
 
 	function closeWelcome() {
 		try {
@@ -99,10 +101,26 @@
 		}
 	}
 
+	/**
+	 * Signing in or out happens in the browser, so the server-loaded `user` behind the top
+	 * bar can be out of date. Only done on this page: refreshing cancels a navigation in
+	 * progress, which would break the redirects on the auth and dashboard pages.
+	 */
+	function syncUser(signedIn: boolean) {
+		// The visitor may have left, or be leaving, by the time the token is ready. While
+		// they arrive from another page, `navigating.to` is still this page.
+		const route = navigating.to ? navigating.to.route.id : page.route.id;
+		if (route !== '/farms') return;
+		if (signedIn !== Boolean(page.data.user)) void invalidate('app:user');
+		// Signed-in admins and farmers already know what they're here for.
+		showWelcome = !signedIn && !welcomeDismissed();
+	}
+
 	onMount(() => {
 		requestUserLocation();
 		if (data.farms === null) void loadFarms();
 		void loadAnnouncements();
+		return subscribeAuthTokenCookie((user) => syncUser(user !== null));
 	});
 </script>
 
@@ -146,6 +164,6 @@
 	</div>
 {/if}
 
-{#if showWelcome && !page.data.user}
+{#if showWelcome}
 	<FarmerWelcomeModal onDismiss={closeWelcome} />
 {/if}

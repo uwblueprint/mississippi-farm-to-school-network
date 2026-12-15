@@ -106,6 +106,7 @@
 			{farms}
 			bind:selectedFarmId
 			selectionStyle="highlight"
+			topInset={topBarHeight}
 			bottomInset={sheetHeight}
 			onSelectFarm={showFarm}
 			onMapReady={(instance) => (map = instance)}

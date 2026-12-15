@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import logo from '$lib/assets/mfsnLogo.png';
 
 	const user = $derived(page.data.user);
 	// Same destinations as after login: admins to their dashboard, everyone else to /farmer.
@@ -8,7 +9,7 @@
 
 <header class="top-bar">
 	<a href="/" class="top-bar__logo">
-		<img src="/images/mfsnLogo.svg" alt="Mississippi Farm to School Network" />
+		<img src={logo} alt="Mississippi Farm to School Network" />
 	</a>
 	<nav class="top-bar__actions">
 		{#if user}
