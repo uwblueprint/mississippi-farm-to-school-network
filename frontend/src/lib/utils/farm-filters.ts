@@ -61,6 +61,8 @@ export function getLocationNote(status: GeolocationStatus): string | undefined {
 			return 'Allow location access in your browser to filter and sort by distance.';
 		case 'unavailable':
 			return "Your browser doesn't support location, so distance can't be used.";
+		case 'failed':
+			return "We couldn't find your location. Reload the page to try again.";
 		default:
 			return 'Waiting for your location…';
 	}
