@@ -151,7 +151,7 @@ export function answerErrors(form: FormVersion, answers: FormAnswers): Record<st
 					question.type === 'CHECKBOX' ? 'Select at least one option.' : 'This field is required.';
 			}
 		} else if (question.type === 'URL' && !URL_PATTERN.test(String(value).trim())) {
-			message = 'Enter a valid URL.';
+			message = 'Please enter a valid link';
 		} else if (question.type === 'NUMBER' && !Number.isInteger(Number(value))) {
 			message = 'Enter a whole number.';
 		}

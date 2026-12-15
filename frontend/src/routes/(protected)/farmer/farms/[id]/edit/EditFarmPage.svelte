@@ -24,6 +24,8 @@
 		isQuestionVisible,
 		placeholderFor
 	} from '$lib/utils/form-answers';
+	import { LinkChecks } from '$lib/state/link-check.svelte';
+	import LinkCheckStatus from '$lib/components/farm/LinkCheckStatus.svelte';
 
 	let {
 		data,
@@ -91,6 +93,14 @@
 	let showAnswerErrors = $state(false);
 	const shownAnswers = $derived(answersPayload(formVersion, answers));
 	const questionErrors = $derived(answerErrors(formVersion, answers));
+	// Link fields show their format error as soon as they lose focus, not only on save.
+	let blurredLinks = $state<Record<string, boolean>>({});
+	const linkChecks = new LinkChecks();
+
+	function handleLinkBlur(question: FormQuestion) {
+		blurredLinks[question.id] = true;
+		if (!questionErrors[question.id]) void linkChecks.check(question.id, textAnswer(question));
+	}
 
 	function textAnswer(question: FormQuestion): string {
 		const value = answers[question.id];
@@ -467,7 +477,8 @@
 							</div>
 						{/if}
 					{:else if isQuestionVisible(question, shownAnswers)}
-						{@const error = showAnswerErrors ? questionErrors[question.id] : ''}
+						{@const error =
+							showAnswerErrors || blurredLinks[question.id] ? questionErrors[question.id] : ''}
 						<div class="question" class:question--half={isHalfWidth(question)}>
 							{#if question.type === 'CHECKBOX'}
 								<ChoiceGroup
@@ -491,7 +502,13 @@
 									inputmode={question.type === 'NUMBER' ? 'numeric' : undefined}
 									{error}
 									bind:value={() => textAnswer(question), (next) => (answers[question.id] = next)}
+									onblur={question.type === 'URL' ? () => handleLinkBlur(question) : undefined}
 								/>
+								{#if question.type === 'URL' && !error}
+									<LinkCheckStatus
+										status={linkChecks.statusFor(question.id, textAnswer(question))}
+									/>
+								{/if}
 							{/if}
 							{#if question.helpText}
 								<p class="field-note">{question.helpText}</p>
