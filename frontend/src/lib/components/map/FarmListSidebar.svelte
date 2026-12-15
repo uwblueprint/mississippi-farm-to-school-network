@@ -21,16 +21,16 @@
 		type FarmFilters,
 		type FarmSortKey
 	} from '$lib/utils/farm-filters';
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 
 	interface Props {
-		farms: MapFarm[];
+		farms: PublicMapFarm[];
 		totalCount: number;
 		filters: FarmFilters;
 		sortBy: FarmSortKey | null;
 		map: MapboxMap | null;
 		selectedFarmId?: string | null;
-		onSelectFarm?: (farm: MapFarm) => void;
+		onSelectFarm?: (farm: PublicMapFarm) => void;
 		loading?: boolean;
 		error?: string | null;
 	}
@@ -49,6 +49,15 @@
 
 	const locationNote = $derived(getLocationNote(userLocation.status));
 
+	// Back to the first page whenever filtering or sorting changes which farms are listed
+	// or their order. Compares ids because `farms` is also a new array, with the same
+	// farms, when the visitor's location arrives.
+	const listedIds = $derived(farms.map((farm) => farm.id).join());
+	let page = $derived.by(() => {
+		void listedIds;
+		return 1;
+	});
+
 	const getDistanceSelection = () => (filters.maxDistance === null ? [] : [filters.maxDistance]);
 	const setDistanceSelection = (next: number[]) => (filters.maxDistance = next[0] ?? null);
 
@@ -64,7 +73,7 @@
 		selectedFarmId ? farms.findIndex((farm) => farm.id === selectedFarmId) : -1
 	);
 
-	function handleSelect(farm: MapFarm) {
+	function handleSelect(farm: PublicMapFarm) {
 		selectedFarmId = farm.id;
 		onSelectFarm?.(farm);
 	}
@@ -157,10 +166,12 @@
 			<FarmResultsList
 				{farms}
 				{totalCount}
+				{page}
 				{selectedFarmId}
 				{loading}
 				{error}
 				onSelect={handleSelect}
+				onPageChange={(next) => (page = next)}
 				onClearFilters={clearFilters}
 			/>
 		</div>

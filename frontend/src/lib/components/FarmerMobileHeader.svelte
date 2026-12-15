@@ -1,5 +1,5 @@
 <script lang="ts">
-	import logo from '$lib/assets/favicon.svg';
+	import logo from '$lib/assets/mfsnLogo.png';
 	import MobileNavMenu from '$lib/components/MobileNavMenu.svelte';
 	import { FARMER_NAV_ITEMS } from '$lib/components/Sidebar.svelte';
 

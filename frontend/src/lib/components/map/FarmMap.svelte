@@ -1,21 +1,86 @@
+<script module lang="ts">
+	/**
+	 * Resolves once the page has loaded, its first paint is on screen, and the browser
+	 * is idle. Mapbox is ~1.7 MB and takes seconds of main-thread time to start on a
+	 * phone, so it waits until the farm list and its photos are showing. Chrome can
+	 * paint for the first time after the load event, so load alone isn't enough.
+	 * Never waits more than FIRST_PAINT_TIMEOUT_MS for the paint signal: it can be
+	 * missing (old browsers, no PerformanceObserver) or never arrive (background tab).
+	 * Never waits more than PAGE_LOAD_TIMEOUT_MS for the load event either: it needs every
+	 * photo on the list page, which can take minutes on a slow connection.
+	 */
+	const FIRST_PAINT_TIMEOUT_MS = 3000;
+	const PAGE_LOAD_TIMEOUT_MS = 5000;
+
+	function afterPageLoad(): Promise<void> {
+		return new Promise((resolve) => {
+			let started = false;
+			const idle = () => {
+				if (started) return;
+				started = true;
+				if ('requestIdleCallback' in window)
+					requestIdleCallback(() => resolve(), { timeout: 2000 });
+				else setTimeout(resolve, 0);
+			};
+			const afterFirstPaint = () => {
+				const painted = performance.getEntriesByName('first-contentful-paint').length > 0;
+				if (
+					painted ||
+					typeof PerformanceObserver === 'undefined' ||
+					!PerformanceObserver.supportedEntryTypes?.includes('paint')
+				) {
+					idle();
+					return;
+				}
+				const observer = new PerformanceObserver((list) => {
+					if (list.getEntriesByName('first-contentful-paint').length === 0) return;
+					done();
+				});
+				const timer = setTimeout(() => done(), FIRST_PAINT_TIMEOUT_MS);
+				function done() {
+					clearTimeout(timer);
+					observer.disconnect();
+					idle();
+				}
+				try {
+					observer.observe({ type: 'paint', buffered: true });
+				} catch {
+					done();
+				}
+			};
+			if (document.readyState === 'complete') afterFirstPaint();
+			else {
+				const onLoad = () => {
+					clearTimeout(loadTimer);
+					afterFirstPaint();
+				};
+				const loadTimer = setTimeout(() => {
+					window.removeEventListener('load', onLoad);
+					afterFirstPaint();
+				}, PAGE_LOAD_TIMEOUT_MS);
+				window.addEventListener('load', onLoad, { once: true });
+			}
+		});
+	}
+</script>
+
 <script lang="ts">
 	import { mount, onMount, onDestroy, unmount, untrack } from 'svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import mapboxgl from 'mapbox-gl';
-	import type { Map as MapboxMap, MapboxGeoJSONFeature } from 'mapbox-gl';
+	import type { Map as MapboxMap, MapboxGeoJSONFeature, Popup } from 'mapbox-gl';
 
 	import FarmDetailCard from '$lib/components/map/FarmDetailCard.svelte';
 	import MapLegend from '$lib/components/map/MapLegend.svelte';
 	import { MARKER_META } from '$lib/constants/markers';
 	import { farmsToGeoJSON } from '$lib/utils/farms-geojson';
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 
 	import 'mapbox-gl/dist/mapbox-gl.css';
 
 	interface Props {
-		farms: MapFarm[];
+		farms: PublicMapFarm[];
 		selectedFarmId?: string | null;
-		onSelectFarm?: (farm: MapFarm | null) => void;
+		onSelectFarm?: (farm: PublicMapFarm | null) => void;
 		onMapReady?: (map: MapboxMap) => void;
 		selectionStyle?: 'popup' | 'highlight';
 		bottomInset?: number;
@@ -33,10 +98,13 @@
 	let mapContainer = $state<HTMLDivElement | null>(null);
 	let map = $state<MapboxMap | null>(null);
 	let missingToken = $state(false);
+	let loadFailed = $state(false);
 	let farmsSourceReady = $state(false);
 	let mapSettled = $state(false);
 
-	let farmPopup: mapboxgl.Popup | null = null;
+	let mapboxgl: typeof import('mapbox-gl').default | null = null;
+	let destroyed = false;
+	let farmPopup: Popup | null = null;
 	let farmPopupMount: ReturnType<typeof mount> | null = null;
 	let farmPopupFarmId: string | null = null;
 
@@ -53,7 +121,8 @@
 		farmPopupFarmId = null;
 	}
 
-	function showFarmPopup(activeMap: MapboxMap, farm: MapFarm) {
+	function showFarmPopup(activeMap: MapboxMap, farm: PublicMapFarm) {
+		if (!mapboxgl) return;
 		const lngLat: [number, number] = [farm.location.lng, farm.location.lat];
 
 		if (farmPopup && farmPopupFarmId === farm.id) {
@@ -87,7 +156,7 @@
 		farmPopupFarmId = farm.id;
 	}
 
-	function findFarmById(id: string | undefined): MapFarm | undefined {
+	function findFarmById(id: string | undefined): PublicMapFarm | undefined {
 		if (!id) return undefined;
 		return farms.find((farm) => farm.id === id);
 	}
@@ -212,21 +281,36 @@
 		});
 	}
 
-	onMount(() => {
+	onMount(async () => {
 		const token = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN;
 		if (!token) {
 			missingToken = true;
 			return;
 		}
 
-		if (!mapContainer) return;
+		await afterPageLoad();
+		if (destroyed) return;
+
+		try {
+			mapboxgl = (await import('mapbox-gl')).default;
+		} catch {
+			// Chunk failed to download (offline, or a new deploy replaced it).
+			loadFailed = true;
+			return;
+		}
+		// The user may have navigated away while Mapbox was downloading.
+		if (destroyed || !mapContainer) return;
 
 		mapboxgl.accessToken = token;
 		const instance = new mapboxgl.Map({
 			container: mapContainer,
 			style: 'mapbox://styles/mapbox/streets-v12',
 			center: [-89.5, 32.8],
-			zoom: 6.5
+			zoom: 6.5,
+			// mapbox-gl v3 defaults to a 3D globe when zoomed out and snaps to a flat map
+			// around zoom 6, which is right where this map starts. Keep it flat at every zoom.
+			projection: 'mercator',
+			minZoom: 4
 		});
 
 		instance.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
@@ -286,13 +370,14 @@
 	});
 
 	onDestroy(() => {
+		destroyed = true;
 		clearFarmPopup();
 		map?.remove();
 		map = null;
 	});
 </script>
 
-{#if missingToken}
+{#if missingToken || loadFailed}
 	<div class="farm-map-error">
 		<p>Map unavailable.</p>
 	</div>

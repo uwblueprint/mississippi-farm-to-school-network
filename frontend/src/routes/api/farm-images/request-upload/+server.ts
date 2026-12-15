@@ -6,6 +6,7 @@ const REQUEST_UPLOAD_MUTATION = `
 	mutation RequestImageUploadUrl($farmId: String!, $contentType: String!) {
 		requestImageUploadUrl(farmId: $farmId, contentType: $contentType) {
 			uploadUrl
+			thumbnailUploadUrl
 			imageId
 			storageKey
 		}

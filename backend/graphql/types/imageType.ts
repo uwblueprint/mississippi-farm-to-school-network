@@ -29,6 +29,8 @@ const imageType = gql`
 
   type ImageUploadTarget {
     uploadUrl: String!
+    "Where to PUT the small JPEG copy shown on farm list cards."
+    thumbnailUploadUrl: String!
     imageId: ID!
     storageKey: String!
   }
@@ -45,6 +47,8 @@ const imageType = gql`
     size: Float!
     dimensions: ImageDimensionsInput!
     index: Int
+    "True when the small copy was uploaded to thumbnailUploadUrl too."
+    hasThumbnail: Boolean
   }
 
   input ModifyImageInput {

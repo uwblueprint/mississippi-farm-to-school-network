@@ -516,13 +516,21 @@ describe('FarmService (Firestore)', () => {
       await mockFirestoreInstance
         .collection('images')
         .doc('img-1')
-        .set({ farm_id: farm.id, storage_key: storageKey, index: 0 });
+        .set({
+          farm_id: farm.id,
+          storage_key: storageKey,
+          thumbnail_key: `${storageKey}-thumb`,
+          index: 0,
+        });
       await mockFirestoreInstance
         .collection('stored_files')
         .doc('img-1')
         .set({ farm_id: farm.id, storage_key: storageKey });
 
-      await expect(service.permanentlyDeleteFarm(farm.id)).resolves.toEqual([storageKey]);
+      await expect(service.permanentlyDeleteFarm(farm.id)).resolves.toEqual([
+        storageKey,
+        `${storageKey}-thumb`,
+      ]);
 
       await expect(service.getFarmById(farm.id)).rejects.toThrow('not found');
       await expect(service.getLatestFarmRejectionByFarmId(farm.id)).resolves.toBeNull();
