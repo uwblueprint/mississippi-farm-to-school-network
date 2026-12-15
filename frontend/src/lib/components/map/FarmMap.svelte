@@ -4,26 +4,46 @@
 	 * is idle. Mapbox is ~1.7 MB and takes seconds of main-thread time to start on a
 	 * phone, so it waits until the farm list and its photos are showing. Chrome can
 	 * paint for the first time after the load event, so load alone isn't enough.
+	 * Never waits more than FIRST_PAINT_TIMEOUT_MS for the paint signal: it can be
+	 * missing (old browsers, no PerformanceObserver) or never arrive (background tab).
 	 */
+	const FIRST_PAINT_TIMEOUT_MS = 3000;
+
 	function afterPageLoad(): Promise<void> {
 		return new Promise((resolve) => {
+			let started = false;
 			const idle = () => {
+				if (started) return;
+				started = true;
 				if ('requestIdleCallback' in window)
 					requestIdleCallback(() => resolve(), { timeout: 2000 });
 				else setTimeout(resolve, 0);
 			};
 			const afterFirstPaint = () => {
 				const painted = performance.getEntriesByName('first-contentful-paint').length > 0;
-				if (painted || !PerformanceObserver.supportedEntryTypes?.includes('paint')) {
+				if (
+					painted ||
+					typeof PerformanceObserver === 'undefined' ||
+					!PerformanceObserver.supportedEntryTypes?.includes('paint')
+				) {
 					idle();
 					return;
 				}
 				const observer = new PerformanceObserver((list) => {
 					if (list.getEntriesByName('first-contentful-paint').length === 0) return;
+					done();
+				});
+				const timer = setTimeout(() => done(), FIRST_PAINT_TIMEOUT_MS);
+				function done() {
+					clearTimeout(timer);
 					observer.disconnect();
 					idle();
-				});
-				observer.observe({ type: 'paint', buffered: true });
+				}
+				try {
+					observer.observe({ type: 'paint', buffered: true });
+				} catch {
+					done();
+				}
 			};
 			if (document.readyState === 'complete') afterFirstPaint();
 			else window.addEventListener('load', afterFirstPaint, { once: true });
