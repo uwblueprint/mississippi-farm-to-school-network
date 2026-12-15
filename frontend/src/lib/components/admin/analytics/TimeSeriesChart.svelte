@@ -42,11 +42,15 @@
 	const plotHeight = HEIGHT - PAD.top - PAD.bottom;
 	const values = $derived(points.map((p) => p.value));
 
+	// Four gridline steps, each a whole number: the values are counts, so an axis of
+	// 0.8 / 1.5 / 2.3 would be meaningless. Small maxes round up (3 -> 0,1,2,3,4).
 	function niceMax(value: number): number {
 		if (value <= 0) return 4;
-		const magnitude = 10 ** Math.floor(Math.log10(value));
-		const step = [1, 2, 2.5, 5, 10].find((s) => s * magnitude >= value / 4) ?? 10;
-		return Math.ceil(value / (step * magnitude)) * step * magnitude;
+		const raw = value / 4;
+		const magnitude = 10 ** Math.floor(Math.log10(raw));
+		const factors = magnitude >= 10 ? [1, 2, 2.5, 5, 10] : [1, 2, 5, 10];
+		const step = Math.max(1, (factors.find((f) => f * magnitude >= raw) ?? 10) * magnitude);
+		return step * 4;
 	}
 
 	const yMax = $derived(niceMax(Math.max(0, ...values)));
