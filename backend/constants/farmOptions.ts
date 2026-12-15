@@ -41,9 +41,7 @@ export const FOOD_SAFETY_CERTIFICATIONS = [
 export type FoodSafetyCertification = (typeof FOOD_SAFETY_CERTIFICATIONS)[number];
 
 export const FARM_EXPERIENCES = [
-  'CSA (Community Supported Agriculture) Available',
   'U-Pick Available',
-  'Farm Stand On-Site',
   'Farm Tours/Field Trips Welcome',
   'Equipment Rental Available',
 ] as const;
@@ -66,6 +64,16 @@ export const FARM_TO_SCHOOL_SALES = [
   'Delivery Available',
 ] as const;
 export type FarmToSchoolSale = (typeof FARM_TO_SCHOOL_SALES)[number];
+
+export const LOCATION_TYPES = [
+  'Mississippi Farm',
+  'Farmers Market',
+  'CSA Farms',
+  'Pickup',
+  'Farm Stand',
+  'Food Hub',
+] as const;
+export type LocationType = (typeof LOCATION_TYPES)[number];
 
 export const assertAllowedValues = <T extends string>(
   values: string[],

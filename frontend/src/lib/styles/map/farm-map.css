@@ -204,6 +204,18 @@
 	height: 100%;
 }
 
+/* Covers just the map (and its legend) until Mapbox has drawn. */
+.farm-map-loading {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	background: var(--mfsn-surface, #ffffff);
+}
+
 /* Map legend */
 .farm-map-legend {
 	position: absolute;
@@ -480,6 +492,11 @@
 .farm-tag--purple {
 	background: #ede9fe;
 	color: #6d28d9;
+}
+
+.farm-tag--olive {
+	background: #e5edd9;
+	color: #3f5a2e;
 }
 
 .farm-tag--green {

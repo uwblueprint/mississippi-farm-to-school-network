@@ -7,8 +7,8 @@ import type { FarmLocation, FarmTag, MapFarm } from '$lib/types/farm';
 
 export type FarmFilters = {
 	maxDistance: number | null;
-	/** Activity tags. Shown under the Institution Type menu. */
-	institutionTypes: FarmTag[];
+	/** Activity tags. Shown under the Location Type menu. */
+	locationTypes: FarmTag[];
 	products: string[];
 	/** School and early-care interests. Shown under the Tags menu. */
 	tags: string[];
@@ -21,7 +21,7 @@ export type FilterOption<T extends string | number = string> = { value: T; label
 export function emptyFarmFilters(): FarmFilters {
 	return {
 		maxDistance: null,
-		institutionTypes: [],
+		locationTypes: [],
 		products: [],
 		tags: []
 	};
@@ -36,15 +36,16 @@ export const DISTANCE_OPTIONS: FilterOption<number>[] = [10, 25, 50, 100].map((m
 }));
 
 const ACTIVITY_TAGS: FarmTag[] = [
-	'Processing',
-	'Pickup Location',
-	'CSA Farm',
+	'Mississippi Farm',
 	'Farmers Market',
-	'Field Trips'
+	'CSA Farms',
+	'Pickup',
+	'Farm Stand',
+	'Food Hub'
 ];
 
-/** Institution Type opens the activity tags. Tags opens school and ECE interest. */
-export const INSTITUTION_TYPE_OPTIONS: FilterOption<FarmTag>[] = ACTIVITY_TAGS.map((tag) => ({
+/** Location Type opens the activity tags. Tags opens school and ECE interest. */
+export const LOCATION_TYPE_OPTIONS: FilterOption<FarmTag>[] = ACTIVITY_TAGS.map((tag) => ({
 	value: tag,
 	label: tag
 }));
@@ -94,7 +95,7 @@ export function toggleSelection<T>(selected: T[], value: T, multiple: boolean): 
 export function hasActiveFilters(filters: FarmFilters): boolean {
 	return (
 		filters.maxDistance !== null ||
-		filters.institutionTypes.length > 0 ||
+		filters.locationTypes.length > 0 ||
 		filters.products.length > 0 ||
 		filters.tags.length > 0
 	);
@@ -119,7 +120,7 @@ export function filterFarms(
 		}
 
 		return (
-			matchesAny(filters.institutionTypes, getFarmTags(farm)) &&
+			matchesAny(filters.locationTypes, getFarmTags(farm)) &&
 			matchesAny(
 				filters.products,
 				getFarmProducts(farm).map((row) => row.section)

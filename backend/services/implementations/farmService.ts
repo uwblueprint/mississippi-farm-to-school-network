@@ -106,6 +106,7 @@ type FarmDoc = {
   meat_products: string[];
   other_products: string[];
   seasonal_products_detail: string | null;
+  dairy_eggs_detail?: string | null;
   meat_products_detail: string | null;
   other_products_detail: string | null;
   market_sales_data: { market: string; times: string }[] | null;
@@ -116,6 +117,7 @@ type FarmDoc = {
   farm_experiences: string[];
   farm_characteristics: string[];
   farm_to_school_sales: string[];
+  location_type?: string[];
   f2s_experience: string | null;
   minimum_order: string | number | null;
   farmers_markets?: string | null;
@@ -743,6 +745,7 @@ class FarmService implements IFarmService {
       meat_products: data.meat_products as FarmSnapshotDTO['meat_products'],
       other_products: data.other_products as FarmSnapshotDTO['other_products'],
       seasonal_products_detail: data.seasonal_products_detail ?? null,
+      dairy_eggs_detail: data.dairy_eggs_detail ?? null,
       meat_products_detail: data.meat_products_detail ?? null,
       other_products_detail: data.other_products_detail ?? null,
       market_sales_data: data.market_sales_data ?? null,
@@ -754,6 +757,7 @@ class FarmService implements IFarmService {
       farm_experiences: data.farm_experiences as FarmSnapshotDTO['farm_experiences'],
       farm_characteristics: data.farm_characteristics as FarmSnapshotDTO['farm_characteristics'],
       farm_to_school_sales: data.farm_to_school_sales as FarmSnapshotDTO['farm_to_school_sales'],
+      location_type: (data.location_type ?? []) as FarmSnapshotDTO['location_type'],
       f2s_experience: data.f2s_experience ?? null,
       minimum_order:
         data.minimum_order == null || data.minimum_order === '' ? null : String(data.minimum_order),
@@ -816,6 +820,7 @@ class FarmService implements IFarmService {
       meat_products: data.meat_products as FarmDTO['meat_products'],
       other_products: data.other_products as FarmDTO['other_products'],
       seasonal_products_detail: data.seasonal_products_detail ?? null,
+      dairy_eggs_detail: data.dairy_eggs_detail ?? null,
       meat_products_detail: data.meat_products_detail ?? null,
       other_products_detail: data.other_products_detail ?? null,
       market_sales_data: data.market_sales_data ?? null,
@@ -827,6 +832,7 @@ class FarmService implements IFarmService {
       farm_experiences: data.farm_experiences as FarmDTO['farm_experiences'],
       farm_characteristics: data.farm_characteristics as FarmDTO['farm_characteristics'],
       farm_to_school_sales: data.farm_to_school_sales as FarmDTO['farm_to_school_sales'],
+      location_type: (data.location_type ?? []) as FarmDTO['location_type'],
       f2s_experience: data.f2s_experience ?? null,
       minimum_order:
         data.minimum_order == null || data.minimum_order === '' ? null : String(data.minimum_order),

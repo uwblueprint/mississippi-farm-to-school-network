@@ -1,5 +1,6 @@
 import type {
   GrowingPractice,
+  LocationType,
   SeasonalProduct,
   MeatProduct,
   OtherProduct,
@@ -170,6 +171,7 @@ export type FarmDTO = {
   meat_products: MeatProduct[];
   other_products: OtherProduct[];
   seasonal_products_detail: string | null;
+  dairy_eggs_detail: string | null;
   meat_products_detail: string | null;
   other_products_detail: string | null;
   growing_practices: GrowingPractice[];
@@ -179,6 +181,7 @@ export type FarmDTO = {
   farm_experiences: FarmExperience[];
   farm_characteristics: FarmCharacteristic[];
   farm_to_school_sales: FarmToSchoolSale[];
+  location_type: LocationType[];
   market_sales_data: { market: string; times: string }[] | null;
   f2s_experience: string | null;
   minimum_order: string | null;
@@ -324,6 +327,7 @@ export type UpdateFarmInput = {
   meat_products?: MeatProduct[];
   other_products?: OtherProduct[];
   seasonal_products_detail?: string;
+  dairy_eggs_detail?: string | null;
   meat_products_detail?: string;
   other_products_detail?: string;
   growing_practices?: GrowingPractice[];

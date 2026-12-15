@@ -2,14 +2,17 @@
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { Map as MapboxMap } from 'mapbox-gl';
+	import { onAuthStateChanged } from 'firebase/auth';
 
 	import FarmListSidebar from '$lib/components/map/FarmListSidebar.svelte';
 	import FarmMap from '$lib/components/map/FarmMap.svelte';
 	import FarmsMobileLayout from '$lib/components/map/FarmsMobileLayout.svelte';
 	import AnnouncementBar from '$lib/components/map/AnnouncementBar.svelte';
+	import { getFirebaseAuth } from '$lib/firebase';
 	import { setAnnouncements } from '$lib/state/announcementBar.svelte';
 	import { requestUserLocation, userLocation } from '$lib/state/geolocation.svelte';
 	import { farmDtoToMapFarm, type FarmDto } from '$lib/utils/farm-adapter';
+	import { getMarkerType } from '$lib/utils/farm-tags';
 	import {
 		emptyFarmFilters,
 		filterFarms,
@@ -26,6 +29,7 @@
 	let map = $state<MapboxMap | null>(null);
 	let selectedFarmId = $state<string | null>(null);
 	let farms = $state<MapFarm[]>([]);
+	let isLoggedIn = $state(false);
 	let filters = $state<FarmFilters>(emptyFarmFilters());
 	let sortBy = $state<FarmSortKey | null>(null);
 	let loading = $state(true);
@@ -33,7 +37,12 @@
 
 	// Filter first, then sort; both the list and the map show this subset.
 	const visibleFarms = $derived(
-		sortFarms(filterFarms(farms, filters, userLocation.coords), sortBy, userLocation.coords)
+		sortFarms(filterFarms(farms, filters, userLocation.coords), sortBy, userLocation.coords).map(
+			(farm) => ({
+				...farm,
+				markerType: getMarkerType(farm, filters.locationTypes)
+			})
+		)
 	);
 
 	async function loadAnnouncements() {
@@ -85,6 +94,11 @@
 		requestUserLocation();
 		void loadFarms();
 		void loadAnnouncements();
+
+		const unsubscribe = onAuthStateChanged(getFirebaseAuth(), (user) => {
+			isLoggedIn = !!user?.emailVerified;
+		});
+		return unsubscribe;
 	});
 </script>
 
@@ -101,6 +115,7 @@
 		bind:selectedFarmId
 		{loading}
 		error={loadError}
+		createFarmHref={isLoggedIn ? '/farmer/farms' : '/login'}
 	/>
 {:else}
 	<div class="farm-map-shell">
@@ -115,6 +130,7 @@
 				{map}
 				{loading}
 				error={loadError}
+				createFarmHref={isLoggedIn ? '/farmer/farms' : '/login'}
 			/>
 			<div class="farm-map-panel">
 				<FarmMap

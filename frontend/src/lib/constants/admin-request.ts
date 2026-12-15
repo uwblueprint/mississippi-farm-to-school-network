@@ -19,11 +19,12 @@ export const REQUEST_TYPE_MODIFIER: Record<PendingRequestType, string> = {
 };
 
 export const MAP_TAG_MODIFIER: Record<FarmTag, string> = {
+	'Mississippi Farm': 'mississippi-farm',
 	'Farmers Market': 'farmers-market',
-	Processing: 'processing',
-	'CSA Farm': 'csa-farm',
-	'Pickup Location': 'pickup-location',
-	'Field Trips': 'field-trips'
+	'CSA Farms': 'csa-farm',
+	Pickup: 'pickup',
+	'Farm Stand': 'farm-stand',
+	'Food Hub': 'food-hub'
 };
 
 export const CHANGE_REASONS = [

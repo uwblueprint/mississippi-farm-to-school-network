@@ -1,6 +1,6 @@
 export type FarmStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'DELETED';
 
-export type FarmMarkerType = 'farm' | 'market' | 'processing' | 'csa' | 'pickup';
+export type FarmMarkerType = 'farm' | 'market' | 'csa' | 'pickup' | 'farmstand' | 'foodhub';
 
 export type FoodCategorySection =
 	| 'Fruits and Vegetables'
@@ -41,6 +41,7 @@ export type MapFarm = {
 	meat_products: string[];
 	other_products: string[];
 	seasonal_products_detail: string | null;
+	dairy_eggs_detail: string | null;
 	meat_products_detail: string | null;
 	other_products_detail: string | null;
 	growing_practices: string[];
@@ -50,6 +51,7 @@ export type MapFarm = {
 	farm_experiences: string[];
 	farm_characteristics: string[];
 	farm_to_school_sales: string[];
+	location_type: string[];
 	farmers_markets: string | null;
 	primary_contact_name: string | null;
 	minimum_order: string | null;
@@ -69,8 +71,9 @@ export type MapFarm = {
 };
 
 export type FarmTag =
-	| 'Processing'
-	| 'Pickup Location'
-	| 'CSA Farm'
+	| 'Mississippi Farm'
 	| 'Farmers Market'
-	| 'Field Trips';
+	| 'CSA Farms'
+	| 'Pickup'
+	| 'Farm Stand'
+	| 'Food Hub';

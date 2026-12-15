@@ -4,6 +4,7 @@ import {
   FARM_TO_SCHOOL_SALES,
   FOOD_SAFETY_CERTIFICATIONS,
   GROWING_PRACTICES,
+  LOCATION_TYPES,
   MEAT_PRODUCTS,
   OTHER,
   OTHER_PRODUCTS,
@@ -139,6 +140,13 @@ export const DEFAULT_FORM_SECTIONS: FormSection[] = [
     title: 'Farm Profile',
     questions: [
       question({
+        id: 'location_type',
+        type: FormQuestionType.CHECKBOX,
+        label: 'Location Type',
+        helpText: 'Select all that apply.',
+        options: options(LOCATION_TYPES),
+      }),
+      question({
         id: 'growing_practices',
         type: FormQuestionType.CHECKBOX,
         label: 'Growing Practices',
@@ -167,9 +175,16 @@ export const DEFAULT_FORM_SECTIONS: FormSection[] = [
       question({
         id: 'seasonal_products_detail',
         type: FormQuestionType.TEXTAREA,
-        label: 'List each fruit, vegetable, herb, dairy, or egg product offered',
-        placeholder: 'Example: tomatoes, zucchini, basil, kale, strawberries, eggs',
-        showIf: { questionId: 'seasonal_products', optionIds: [] },
+        label: 'List each fruit, vegetable, or herb offered',
+        placeholder: 'Example: tomatoes, zucchini, basil, kale, strawberries',
+        showIf: { questionId: 'seasonal_products', optionIds: ['Fruits', 'Vegetables', 'Herbs'] },
+      }),
+      question({
+        id: 'dairy_eggs_detail',
+        type: FormQuestionType.TEXTAREA,
+        label: 'List each dairy or egg product offered',
+        placeholder: 'Example: whole milk, cheddar, eggs',
+        showIf: { questionId: 'seasonal_products', optionIds: ['Dairy', 'Eggs'] },
       }),
       question({
         id: 'meat_products',

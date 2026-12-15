@@ -40,8 +40,10 @@ export type AdminFarmRow = {
 	food_safety_other: string | null;
 	farm_experiences: string[];
 	farm_to_school_sales: string[];
+	location_type: string[];
 	seasonal_products: string[];
 	seasonal_products_detail: string | null;
+	dairy_eggs_detail: string | null;
 	meat_products: string[];
 	meat_products_detail: string | null;
 	other_products: string[];
@@ -81,8 +83,10 @@ export const ADMIN_FARMS_QUERY = `
 			food_safety_other
 			farm_experiences
 			farm_to_school_sales
+			location_type
 			seasonal_products
 			seasonal_products_detail
+			dairy_eggs_detail
 			meat_products
 			meat_products_detail
 			other_products
@@ -120,6 +124,7 @@ export const FARM_DETAILS_QUERY = `
 			meat_products
 			other_products
 			seasonal_products_detail
+			dairy_eggs_detail
 			meat_products_detail
 			other_products_detail
 			growing_practices
@@ -129,6 +134,7 @@ export const FARM_DETAILS_QUERY = `
 			farm_experiences
 			farm_characteristics
 			farm_to_school_sales
+			location_type
 			market_sales_data {
 				market
 				times
@@ -265,6 +271,27 @@ export function productLines(
 	return lines;
 }
 
+const PRODUCE_CATEGORIES = new Set(['Fruits', 'Vegetables', 'Herbs']);
+const DAIRY_EGG_CATEGORIES = new Set(['Dairy', 'Eggs']);
+
+/** Produce notes and dairy/egg notes are collected in separate form fields. */
+export function seasonalProductLines(farm: Pick<
+	AdminFarmRow,
+	'seasonal_products' | 'seasonal_products_detail' | 'dairy_eggs_detail'
+>): ProductLine[] {
+	const selected = expandProductCategories(farm.seasonal_products);
+	return [
+		...productLines(
+			selected.filter((category) => PRODUCE_CATEGORIES.has(category)),
+			farm.seasonal_products_detail
+		),
+		...productLines(
+			selected.filter((category) => DAIRY_EGG_CATEGORIES.has(category)),
+			farm.dairy_eggs_detail
+		)
+	];
+}
+
 export function formatProductLines(lines: ProductLine[]): string {
 	const unlabeled = lines.find((line) => line.unlabeled);
 	const named = lines
@@ -318,6 +345,7 @@ export function farmMatchesSearch(farm: AdminFarmRow, search: string): boolean {
 		...farm.farm_experiences,
 		...farm.seasonal_products,
 		farm.seasonal_products_detail,
+		farm.dairy_eggs_detail,
 		...farm.meat_products,
 		farm.meat_products_detail,
 		...farm.other_products,

@@ -11,7 +11,7 @@
 	import {
 		DISTANCE_OPTIONS,
 		EMPTY_FARM_FILTERS,
-		INSTITUTION_TYPE_OPTIONS,
+		LOCATION_TYPE_OPTIONS,
 		PRODUCT_OPTIONS,
 		SORT_OPTIONS,
 		TAG_OPTIONS,
@@ -30,6 +30,7 @@
 		selectedFarmId?: string | null;
 		loading?: boolean;
 		error?: string | null;
+		createFarmHref?: string;
 	}
 
 	let {
@@ -39,7 +40,8 @@
 		sortBy = $bindable(),
 		selectedFarmId = $bindable(null),
 		loading = false,
-		error = null
+		error = null,
+		createFarmHref = '/login?redirectTo=/new-farm'
 	}: Props = $props();
 
 	let map = $state<MapboxMap | null>(null);
@@ -119,9 +121,9 @@
 			/>
 			<FilterMenu
 				variant="sheet"
-				label="Institution Type"
-				options={INSTITUTION_TYPE_OPTIONS}
-				bind:selected={filters.institutionTypes}
+				label="Location Type"
+				options={LOCATION_TYPE_OPTIONS}
+				bind:selected={filters.locationTypes}
 			/>
 			<FilterMenu
 				variant="sheet"
@@ -161,7 +163,7 @@
 						{farms.length} {farms.length === 1 ? 'Result' : 'Results'}
 					{/if}
 				</p>
-				<a class="farm-map__create-farm" href="/login?redirectTo=/new-farm">Create a Farm</a>
+				<a class="farm-map__create-farm" href={createFarmHref}>Create a Farm</a>
 			</div>
 		{/snippet}
 

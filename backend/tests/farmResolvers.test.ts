@@ -173,9 +173,10 @@ const minimalCreateFarmInput = {
   location: { lat: 32.3, lng: -90.18 },
   formVersionId: 'v1',
   answers: {
-    seasonal_products: ['Fruits and Vegetables'],
+    seasonal_products: ['Fruits', 'Vegetables'],
     growing_practices: ['Conventional'],
-    food_safety_certifications: ['None of the above'],
+    food_safety_certifications: ['Food Safety Plan in Place'],
+    primary_contact_name: 'Test Contact',
   },
 } as CreateFarmInput;
 

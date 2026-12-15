@@ -11,7 +11,7 @@
 	import type { MapFarm } from '$lib/types/farm';
 	import {
 		DISTANCE_OPTIONS,
-		INSTITUTION_TYPE_OPTIONS,
+		LOCATION_TYPE_OPTIONS,
 		PRODUCT_OPTIONS,
 		SORT_OPTIONS,
 		TAG_OPTIONS,
@@ -32,6 +32,7 @@
 		onSelectFarm?: (farm: MapFarm) => void;
 		loading?: boolean;
 		error?: string | null;
+		createFarmHref?: string;
 	}
 
 	let {
@@ -43,7 +44,8 @@
 		selectedFarmId = $bindable(null),
 		onSelectFarm,
 		loading = false,
-		error = null
+		error = null,
+		createFarmHref = '/login'
 	}: Props = $props();
 
 	const locationNote = $derived(getLocationNote(userLocation.status));
@@ -119,7 +121,7 @@
 				</div>
 
 				<div class="farm-map-sidebar__title-actions">
-					<a class="farm-map__create-farm" href="/login?redirectTo=/new-farm">Create a Farm</a>
+					<a class="farm-map__create-farm" href={createFarmHref}>Create a Farm</a>
 					<SortDropdown
 						items={SORT_OPTIONS}
 						bind:selected={getSortBy, setSortBy}
@@ -139,9 +141,9 @@
 					bind:selected={getDistanceSelection, setDistanceSelection}
 				/>
 				<FilterMenu
-					label="Institution Type"
-					options={INSTITUTION_TYPE_OPTIONS}
-					bind:selected={filters.institutionTypes}
+					label="Location Type"
+					options={LOCATION_TYPE_OPTIONS}
+					bind:selected={filters.locationTypes}
 				/>
 				<FilterMenu label="Products" options={PRODUCT_OPTIONS} bind:selected={filters.products} />
 				<FilterMenu label="Tags" options={TAG_OPTIONS} bind:selected={filters.tags} />

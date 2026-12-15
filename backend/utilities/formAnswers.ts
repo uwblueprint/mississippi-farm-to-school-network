@@ -25,11 +25,13 @@ const CHECKBOX_FIELDS = [
   'farm_experiences',
   'farm_characteristics',
   'farm_to_school_sales',
+  'location_type',
 ] as const;
 const TEXT_FIELDS = [
   'about_us',
   'primary_contact_name',
   'seasonal_products_detail',
+  'dairy_eggs_detail',
   'meat_products_detail',
   'other_products_detail',
   'growing_practices_other',

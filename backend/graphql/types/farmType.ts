@@ -40,6 +40,7 @@ const farmType = gql`
     meat_products: [String!]!
     other_products: [String!]!
     seasonal_products_detail: String
+    dairy_eggs_detail: String
     meat_products_detail: String
     other_products_detail: String
     growing_practices: [String!]!
@@ -49,6 +50,7 @@ const farmType = gql`
     farm_experiences: [String!]!
     farm_characteristics: [String!]!
     farm_to_school_sales: [String!]!
+    location_type: [String!]!
     market_sales_data: [MarketSalesData!]
     f2s_experience: String
     minimum_order: String
@@ -147,6 +149,7 @@ const farmType = gql`
     meat_products: [String!]
     other_products: [String!]
     seasonal_products_detail: String
+    dairy_eggs_detail: String
     meat_products_detail: String
     other_products_detail: String
     growing_practices: [String!]

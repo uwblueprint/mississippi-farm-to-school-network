@@ -23,6 +23,7 @@ export type PendingFarmDto = {
 	meat_products: string[];
 	other_products: string[];
 	seasonal_products_detail: string | null;
+	dairy_eggs_detail: string | null;
 	meat_products_detail: string | null;
 	other_products_detail: string | null;
 	growing_practices: string[];
@@ -32,6 +33,7 @@ export type PendingFarmDto = {
 	farm_experiences: string[];
 	farm_characteristics: string[];
 	farm_to_school_sales: string[];
+	location_type: string[];
 	market_sales_data: { market: string; times: string }[] | null;
 	f2s_experience: string | null;
 	delivery_details: string | null;

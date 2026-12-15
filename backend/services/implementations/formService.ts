@@ -49,6 +49,20 @@ class FormService implements IFormService {
     });
   }
 
+  /** Writes version 2 (the updated default form) if it doesn't exist yet. Run once during deployment. */
+  async seedV2IfNeeded(): Promise<void> {
+    const ref = this.versions().doc('v2');
+    await getFirestore().runTransaction(async (tx) => {
+      if ((await tx.get(ref)).exists) return;
+      tx.create(ref, {
+        version: 2,
+        sections: DEFAULT_FORM_SECTIONS,
+        created_by: null,
+        created_at: new Date().toISOString(),
+      });
+    });
+  }
+
   async getPublishedForm(tx?: Transaction): Promise<FormVersionDTO> {
     try {
       if (!tx) await this.ensureSeeded();

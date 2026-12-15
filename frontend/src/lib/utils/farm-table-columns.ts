@@ -11,6 +11,7 @@ import {
 	joinList,
 	plain,
 	productLines,
+	seasonalProductLines,
 	shortCharacteristic,
 	socialText,
 	withOtherAnswer,
@@ -139,9 +140,8 @@ export const FARM_TABLE_COLUMNS: FarmTableColumn[] = [
 		key: 'seasonal_products',
 		label: 'Seasonal Products',
 		width: '16rem',
-		products: (farm) => productLines(farm.seasonal_products, farm.seasonal_products_detail),
-		text: (farm) =>
-			formatProductLines(productLines(farm.seasonal_products, farm.seasonal_products_detail))
+		products: (farm) => seasonalProductLines(farm),
+		text: (farm) => formatProductLines(seasonalProductLines(farm))
 	},
 	{
 		key: 'meat_products',
@@ -199,7 +199,7 @@ export const FARM_TABLE_COLUMNS: FarmTableColumn[] = [
 	},
 	{
 		key: 'institution_type',
-		label: 'Institution Type',
+		label: 'Location Type',
 		width: '14rem',
 		text: (farm) => getFarmTags(farm).join(', ')
 	},

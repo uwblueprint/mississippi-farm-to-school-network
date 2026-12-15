@@ -21,6 +21,7 @@ const FARM_FIELDS = `
 	meat_products
 	other_products
 	seasonal_products_detail
+	dairy_eggs_detail
 	meat_products_detail
 	other_products_detail
 	growing_practices
@@ -30,6 +31,7 @@ const FARM_FIELDS = `
 	farm_experiences
 	farm_characteristics
 	farm_to_school_sales
+	location_type
 	farmers_markets
 	minimum_order
 	market_sales_data { market times }

@@ -17,11 +17,6 @@ export const MARKER_META: Record<FarmMarkerType, MarkerMeta> = {
 		label: 'Farmers Market',
 		icon: '/images/map/mapMarkers/farmersMarketIcon.svg'
 	},
-	processing: {
-		color: '#0d9488',
-		label: 'Processing',
-		icon: '/images/map/mapMarkers/processingIcon.svg'
-	},
 	csa: {
 		color: '#7c3aed',
 		label: 'CSA Farms',
@@ -31,13 +26,24 @@ export const MARKER_META: Record<FarmMarkerType, MarkerMeta> = {
 		color: '#db2777',
 		label: 'Pickup',
 		icon: '/images/map/mapMarkers/pickupIcon.svg'
+	},
+	farmstand: {
+		color: '#16a34a',
+		label: 'Farm Stand',
+		icon: '/images/map/mapMarkers/farmStandIcon.svg'
+	},
+	foodhub: {
+		color: '#0369a1',
+		label: 'Food Hub',
+		icon: '/images/map/mapMarkers/foodHubIcon.svg'
 	}
 };
 
 export const MARKER_TYPE_ORDER: FarmMarkerType[] = [
 	'farm',
 	'market',
-	'processing',
 	'csa',
-	'pickup'
+	'pickup',
+	'farmstand',
+	'foodhub'
 ];

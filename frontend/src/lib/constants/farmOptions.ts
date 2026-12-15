@@ -43,9 +43,7 @@ export const FOOD_SAFETY_CERTIFICATIONS = [
 ];
 
 export const FARM_EXPERIENCES = [
-	'CSA (Community Supported Agriculture) Available',
 	'U-Pick Available',
-	'Farm Stand On-Site',
 	'Farm Tours/Field Trips Welcome',
 	'Equipment Rental Available'
 ];
