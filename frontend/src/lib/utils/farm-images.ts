@@ -14,6 +14,18 @@ export const DEFAULT_FARM_COVER = '/images/default-farm-cover.webp';
 export const FALLBACK_THUMBNAIL = '/images/default-farm-thumb.webp';
 
 /**
+ * `onerror` handler that swaps a broken photo (e.g. a signed URL for a file that's
+ * gone from storage) for a fallback image. Only swaps once, so a broken fallback
+ * can't loop.
+ */
+export function fallbackOnError(fallback: string) {
+	return (event: Event) => {
+		const img = event.currentTarget as HTMLImageElement;
+		if (img.getAttribute('src') !== fallback) img.src = fallback;
+	};
+}
+
+/**
  * Order image IDs: cover first, then carousel_photos, then any remaining by index.
  */
 export function orderFarmImageIds(

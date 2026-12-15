@@ -2,6 +2,7 @@
 	import { userLocation } from '$lib/state/geolocation.svelte';
 	import type { PublicMapFarm } from '$lib/types/farm';
 	import { distanceInMiles, formatDistanceLabel } from '$lib/utils/distance';
+	import { fallbackOnError, FALLBACK_THUMBNAIL } from '$lib/utils/farm-images';
 	import { getFarmTags, getTagColor } from '$lib/utils/farm-tags';
 
 	interface Props {
@@ -36,6 +37,7 @@
 		alt=""
 		loading={eager ? 'eager' : 'lazy'}
 		fetchpriority={lcp ? 'high' : undefined}
+		onerror={fallbackOnError(FALLBACK_THUMBNAIL)}
 	/>
 	<div class="farm-list-item__content">
 		{#if distanceLabel}

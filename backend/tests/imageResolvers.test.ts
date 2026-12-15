@@ -362,6 +362,28 @@ describe('imageResolvers.Image field resolvers', () => {
   });
 });
 
+describe('imageResolvers.FarmDTO.images', () => {
+  const farmImages = (
+    imageResolvers as unknown as {
+      FarmDTO: { images: (farm: { id: string }) => Promise<Array<{ id: string; url?: string }>> };
+    }
+  ).FarmDTO.images;
+
+  test('drops images whose file is missing from storage', async () => {
+    mockGetImagesByFarm.mockResolvedValue([
+      { id: 'img-1', storage_key: 'farms/farm-1/img-1' },
+      { id: 'img-2', storage_key: 'farms/farm-1/img-2' },
+    ]);
+    mockFileExists.mockImplementation(async (key: string) => key.endsWith('img-1'));
+
+    const result = await farmImages({ id: 'farm-1' });
+
+    expect(result.map((image) => image.id)).toEqual(['img-1']);
+    expect(result[0].url).toBe('https://read.example/signed');
+    expect(mockGetFile).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('imageResolvers.Mutation.deleteImage', () => {
   test('removes the file from storage and the row from the database', async () => {
     mockGetImageById.mockResolvedValue({

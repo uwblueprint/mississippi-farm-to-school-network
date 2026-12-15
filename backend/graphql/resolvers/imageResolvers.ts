@@ -44,13 +44,16 @@ const imageResolvers = {
   // The parent farm was already visibility-checked by whichever query returned it.
   FarmDTO: {
     // URLs are resolved here so one missing file drops that image instead of
-    // failing the whole farms list through the non-null Image.url field.
+    // failing the whole farms list through the non-null Image.url field. getFile
+    // signs without checking the file exists, so check here; the public farms list
+    // doesn't request this field, so the extra round trips stay off that path.
     images: async (farm: { id: string }): Promise<ResolvedImage[]> => {
       try {
         const images = await imageService.getImagesByFarm(farm.id);
         const resolved = await Promise.all(
           images.map(async (image): Promise<ResolvedImage | null> => {
             try {
+              if (!(await fileStorageService.fileExists(image.storage_key))) return null;
               return { ...image, url: await fileStorageService.getFile(image.storage_key) };
             } catch {
               return null;

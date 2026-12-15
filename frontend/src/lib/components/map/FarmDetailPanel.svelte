@@ -4,6 +4,7 @@
 	import {
 		DEFAULT_FARM_COVER,
 		FALLBACK_THUMBNAIL,
+		fallbackOnError,
 		resolveFarmDisplayImages
 	} from '$lib/utils/farm-images';
 
@@ -82,6 +83,7 @@
 					class="farm-detail-panel__hero"
 					src={imageUrls[activeImageIndex] ?? heroFallback}
 					alt={farm.farm_name}
+					onerror={fallbackOnError(DEFAULT_FARM_COVER)}
 				/>
 				{#if hasMultipleImages}
 					<button
