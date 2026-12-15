@@ -10,6 +10,7 @@ import fileStorageResolvers from '@/graphql/resolvers/fileStorageResolvers';
 import announcementResolvers from '@/graphql/resolvers/announcementResolvers';
 import imageResolvers from '@/graphql/resolvers/imageResolvers';
 import formResolvers from '@/graphql/resolvers/formResolvers';
+import analyticsResolvers from '@/graphql/resolvers/analyticsResolvers';
 import emailType from '@/graphql/types/emailType';
 import userType from '@/graphql/types/userType';
 import authType from '@/graphql/types/authType';
@@ -18,6 +19,7 @@ import fileStorageType from '@/graphql/types/fileStorageType';
 import announcementType from '@/graphql/types/announcementType';
 import imageType from '@/graphql/types/imageType';
 import formType from '@/graphql/types/formType';
+import analyticsType from '@/graphql/types/analyticsType';
 
 const executableSchema = makeExecutableSchema({
   typeDefs: [
@@ -29,6 +31,7 @@ const executableSchema = makeExecutableSchema({
     announcementType,
     imageType,
     formType,
+    analyticsType,
   ],
   resolvers: merge(
     { JSON: JSONResolver },
@@ -39,7 +42,8 @@ const executableSchema = makeExecutableSchema({
     fileStorageResolvers,
     announcementResolvers,
     imageResolvers,
-    formResolvers
+    formResolvers,
+    analyticsResolvers
   ),
 });
 
