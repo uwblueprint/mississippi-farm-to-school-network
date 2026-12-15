@@ -1,16 +1,34 @@
+<script lang="ts">
+	import { page } from '$app/state';
+
+	const user = $derived(page.data.user);
+	// Same destinations as after login: admins to their dashboard, everyone else to /farmer.
+	const accountHref = $derived(user?.role?.toUpperCase() === 'ADMIN' ? '/admin' : '/farmer');
+</script>
+
 <header class="top-bar">
 	<a href="/" class="top-bar__logo">
 		<img src="/images/mfsnLogo.svg" alt="Mississippi Farm to School Network" />
 	</a>
 	<nav class="top-bar__actions">
-		<a class="top-bar__login" href="/login">Log in</a>
-		<a class="farm-map__create-farm top-bar__farmer" href="/login?redirectTo=/new-farm">
-			<svg viewBox="0 0 24 24" aria-hidden="true">
-				<path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
-				<path d="M9 21v-6h6v6" />
-			</svg>
-			I'm a farmer
-		</a>
+		{#if user}
+			<a class="farm-map__create-farm top-bar__farmer" href={accountHref}>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="8" r="4" />
+					<path d="M4 21a8 8 0 0 1 16 0" />
+				</svg>
+				My account
+			</a>
+		{:else}
+			<a class="top-bar__login" href="/login">Log in</a>
+			<a class="farm-map__create-farm top-bar__farmer" href="/login?redirectTo=/new-farm">
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+					<path d="M9 21v-6h6v6" />
+				</svg>
+				I'm a farmer
+			</a>
+		{/if}
 	</nav>
 </header>
 
