@@ -21,13 +21,6 @@
 			</a>
 		{:else}
 			<a class="top-bar__login" href="/login">Log in</a>
-			<a class="farm-map__create-farm top-bar__farmer" href="/login?redirectTo=/new-farm">
-				<svg viewBox="0 0 24 24" aria-hidden="true">
-					<path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
-					<path d="M9 21v-6h6v6" />
-				</svg>
-				I'm a farmer
-			</a>
 		{/if}
 	</nav>
 </header>
