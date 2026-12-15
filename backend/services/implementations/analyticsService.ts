@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { URLSearchParams } from 'node:url';
 import type { Query } from 'firebase-admin/firestore';
+import { DateTime } from 'luxon';
 import fetch from 'node-fetch';
 
 import IAnalyticsService from '@/services/interfaces/analyticsService';
@@ -96,26 +97,22 @@ const emptyTraffic = (configured: boolean): SiteTrafficDTO => ({
   topOperatingSystems: [],
 });
 
-/** Start of the UTC hour/day/week (Monday)/month containing `date`. */
-export function bucketStart(date: Date, granularity: TrafficGranularity): Date {
-  const d = new Date(date);
-  if (granularity === 'hour') {
-    d.setUTCMinutes(0, 0, 0);
-    return d;
-  }
-  d.setUTCHours(0, 0, 0, 0);
-  if (granularity === 'week') d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  if (granularity === 'month') d.setUTCDate(1);
-  return d;
+/** True for an IANA time zone luxon understands, e.g. "America/Toronto" or "UTC". */
+export const isValidTimeZone = (timeZone: string): boolean =>
+  DateTime.now().setZone(timeZone).isValid;
+
+/**
+ * Start of the hour/day/week (Monday)/month containing `date`, as the calendar runs in
+ * `timeZone`, so "Dec 14" means Dec 14 where the admin viewing the chart is.
+ */
+export function bucketStart(date: Date, granularity: TrafficGranularity, timeZone = 'UTC'): Date {
+  return DateTime.fromJSDate(date, { zone: timeZone }).startOf(granularity).toJSDate();
 }
 
-function nextBucket(date: Date, granularity: TrafficGranularity): Date {
-  const d = new Date(date);
-  if (granularity === 'hour') d.setUTCHours(d.getUTCHours() + 1);
-  else if (granularity === 'day') d.setUTCDate(d.getUTCDate() + 1);
-  else if (granularity === 'week') d.setUTCDate(d.getUTCDate() + 7);
-  else d.setUTCMonth(d.getUTCMonth() + 1);
-  return d;
+function nextBucket(date: Date, granularity: TrafficGranularity, timeZone: string): Date {
+  return DateTime.fromJSDate(date, { zone: timeZone })
+    .plus({ [`${granularity}s`]: 1 })
+    .toJSDate();
 }
 
 /** Caps the zero-filled series so a bad range can't produce a huge response. */
@@ -186,16 +183,20 @@ class AnalyticsService implements IAnalyticsService {
   async getContactClickSeries(
     from: string | undefined,
     to: string,
-    granularity: TrafficGranularity
+    granularity: TrafficGranularity,
+    timeZone = 'UTC'
   ): Promise<ContactClickPointDTO[]> {
     if (!TRAFFIC_GRANULARITIES.includes(granularity)) {
       throw new Error('Invalid granularity.');
+    }
+    if (!isValidTimeZone(timeZone)) {
+      throw new Error('Invalid time zone.');
     }
     try {
       const clicks = await this.getClicks(from, to);
       const counts = new Map<string, number>();
       for (const click of clicks) {
-        const key = bucketStart(new Date(click.clickedAt), granularity).toISOString();
+        const key = bucketStart(new Date(click.clickedAt), granularity, timeZone).toISOString();
         counts.set(key, (counts.get(key) ?? 0) + 1);
       }
 
@@ -211,9 +212,9 @@ class AnalyticsService implements IAnalyticsService {
       const series: ContactClickPointDTO[] = [];
       const end = new Date(to);
       for (
-        let bucket = bucketStart(new Date(start), granularity);
+        let bucket = bucketStart(new Date(start), granularity, timeZone);
         bucket < end && series.length < MAX_SERIES_POINTS;
-        bucket = nextBucket(bucket, granularity)
+        bucket = nextBucket(bucket, granularity, timeZone)
       ) {
         const date = bucket.toISOString();
         series.push({ date, clicks: counts.get(date) ?? 0 });

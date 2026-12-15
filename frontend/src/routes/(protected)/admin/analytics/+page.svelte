@@ -214,8 +214,12 @@
 						points={traffic.visitorsOverTime.map((p) => ({ date: p.date, value: p[chartMetric] }))}
 						unit={chartMetric === 'visitors' ? 'visitors' : 'page views'}
 						granularity={traffic.granularity}
+						timeZone="UTC"
 						emptyMessage="No traffic in this range."
 					/>
+					{#if traffic.granularity !== 'hour'}
+						<p class="analytics-chart-note">Days are in UTC, as Vercel reports them.</p>
+					{/if}
 				</MetricCard>
 
 				<div class="analytics-grid">
@@ -314,6 +318,13 @@
 		background: var(--color-danger-50, #fef1f2);
 		font-size: 0.875rem;
 		color: var(--color-danger-300, #9b1500);
+	}
+
+	.analytics-chart-note {
+		margin: 0.5rem 0 0;
+		font-size: 0.75rem;
+		color: var(--color-text-secondary, #4f545e);
+		text-align: right;
 	}
 
 	.analytics-grid {

@@ -133,6 +133,34 @@ describe('AnalyticsService contact clicks', () => {
     expect(allTime[0]).toEqual({ date: '2026-12-01T00:00:00.000Z', clicks: 2 });
   });
 
+  test("buckets days in the viewer's time zone", async () => {
+    // 2026-12-01T12:00Z is 7 AM Dec 1 in Toronto; 26 hours later is 9 AM Dec 2.
+    await service.trackContactClick('farm-a', SESSION_A);
+    advance(10 * 60 * 60 * 1000); // 2026-12-01T22:00Z = 5 PM Dec 1 Toronto, 22:00 Dec 1 UTC
+    await service.trackContactClick('farm-b', SESSION_A);
+    advance(5 * 60 * 60 * 1000); // 2026-12-02T03:00Z = 10 PM Dec 1 Toronto, but Dec 2 in UTC
+    await service.trackContactClick('farm-a', SESSION_A);
+
+    const to = new Date(Date.now() + 1).toISOString();
+    const from = '2026-12-01T05:00:00.000Z'; // midnight Dec 1 in Toronto
+
+    // In Toronto all three clicks are on Dec 1 (whose midnight is 05:00Z).
+    expect(await service.getContactClickSeries(from, to, 'day', 'America/Toronto')).toEqual([
+      { date: '2026-12-01T05:00:00.000Z', clicks: 3 },
+    ]);
+    // In UTC the late one falls on Dec 2.
+    expect(await service.getContactClickSeries(from, to, 'day', 'UTC')).toEqual([
+      { date: '2026-12-01T00:00:00.000Z', clicks: 2 },
+      { date: '2026-12-02T00:00:00.000Z', clicks: 1 },
+    ]);
+  });
+
+  test('rejects an unknown time zone', async () => {
+    await expect(
+      service.getContactClickSeries(undefined, new Date().toISOString(), 'day', 'Mars/Olympus')
+    ).rejects.toThrow('Invalid time zone.');
+  });
+
   test('returns an empty series when there are no clicks at all', async () => {
     expect(
       await service.getContactClickSeries(

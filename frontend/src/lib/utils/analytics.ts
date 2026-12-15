@@ -86,8 +86,16 @@ const CONTACT_CLICKS_QUERY = `
 `;
 
 const CONTACT_CLICK_SERIES_QUERY = `
-	query ContactClickSeries($from: String, $to: String!, $granularity: TrafficGranularity!) {
-		contactClickSeries(from: $from, to: $to, granularity: $granularity) { date clicks }
+	query ContactClickSeries(
+		$from: String
+		$to: String!
+		$granularity: TrafficGranularity!
+		$timeZone: String
+	) {
+		contactClickSeries(from: $from, to: $to, granularity: $granularity, timeZone: $timeZone) {
+			date
+			clicks
+		}
 	}
 `;
 
@@ -98,7 +106,13 @@ async function fetchClickSeries(
 ): Promise<ContactClickPoint[]> {
 	const data = await gqlClient<{ contactClickSeries: ContactClickPoint[] }>(
 		CONTACT_CLICK_SERIES_QUERY,
-		{ from: from?.toISOString() ?? null, to: to.toISOString(), granularity }
+		// Group by the viewer's own calendar days, not UTC ones.
+		{
+			from: from?.toISOString() ?? null,
+			to: to.toISOString(),
+			granularity,
+			timeZone: localTimeZone()
+		}
 	);
 	return data.contactClickSeries;
 }
@@ -199,15 +213,27 @@ export function percentChange(current: number, previous: number | null): number 
 	return Math.round(((current - previous) / previous) * 100);
 }
 
-export function formatBucket(iso: string, granularity: TrafficGranularity): string {
+/** The browser's IANA time zone, e.g. "America/Toronto". */
+export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/**
+ * Label for a chart bucket. Day/week/month labels use `timeZone`, the zone the buckets
+ * were cut in: the viewer's own for contact clicks, UTC for Vercel (which only does UTC).
+ * Hours are shown in local time either way.
+ */
+export function formatBucket(
+	iso: string,
+	granularity: TrafficGranularity,
+	timeZone?: string
+): string {
 	const date = new Date(iso);
 	if (granularity === 'hour') {
 		return date.toLocaleTimeString('en-US', { hour: 'numeric' });
 	}
 	if (granularity === 'month') {
-		return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+		return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone });
 	}
-	return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+	return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone });
 }
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });

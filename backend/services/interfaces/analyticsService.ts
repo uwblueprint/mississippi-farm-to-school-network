@@ -24,14 +24,16 @@ interface IAnalyticsService {
   getContactClicksByFarm(from?: string, to?: string): Promise<FarmContactClicksDTO[]>;
 
   /**
-   * Contact clicks over time, one zero-filled point per UTC hour/day/week/month bucket.
+   * Contact clicks over time, one zero-filled point per hour/day/week/month bucket,
+   * with buckets following the calendar in `timeZone` (IANA name, default UTC).
    * @param from ISO timestamp; omit for all time (the series then starts at the first click)
    * @param to ISO timestamp, exclusive upper bound
    */
   getContactClickSeries(
     from: string | undefined,
     to: string,
-    granularity: TrafficGranularity
+    granularity: TrafficGranularity,
+    timeZone?: string
   ): Promise<ContactClickPointDTO[]>;
 
   /**

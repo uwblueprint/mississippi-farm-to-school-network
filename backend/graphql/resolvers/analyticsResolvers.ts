@@ -28,11 +28,22 @@ const analyticsResolvers = {
         from,
         to,
         granularity,
-      }: { from?: string | null; to: string; granularity: TrafficGranularity },
+        timeZone,
+      }: {
+        from?: string | null;
+        to: string;
+        granularity: TrafficGranularity;
+        timeZone?: string | null;
+      },
       context: AuthContext
     ): Promise<ContactClickPointDTO[]> => {
       await authHelper.requireRole(context, [Role.ADMIN]);
-      return analyticsService.getContactClickSeries(from ?? undefined, to, granularity);
+      return analyticsService.getContactClickSeries(
+        from ?? undefined,
+        to,
+        granularity,
+        timeZone ?? undefined
+      );
     },
     siteTraffic: async (
       _parent: undefined,

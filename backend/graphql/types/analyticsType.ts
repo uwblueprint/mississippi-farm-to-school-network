@@ -9,6 +9,8 @@ const analyticsType = gql`
       from: String
       to: String!
       granularity: TrafficGranularity!
+      "IANA time zone the buckets follow, e.g. America/Toronto. Defaults to UTC."
+      timeZone: String
     ): [ContactClickPointDTO!]!
     "Site traffic from Vercel Web Analytics. Admin only."
     siteTraffic(from: String!, to: String!, granularity: TrafficGranularity): SiteTrafficDTO!

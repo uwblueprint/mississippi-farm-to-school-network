@@ -15,10 +15,18 @@
 		/** Plural, lower-case unit for the tooltip and label, e.g. "visitors". */
 		unit: string;
 		granularity: TrafficGranularity;
+		/** Zone the buckets were cut in, for date labels. Omit for the viewer's own. */
+		timeZone?: string;
 		emptyMessage?: string;
 	}
 
-	let { points, unit, granularity, emptyMessage = 'No data in this range.' }: Props = $props();
+	let {
+		points,
+		unit,
+		granularity,
+		timeZone,
+		emptyMessage = 'No data in this range.'
+	}: Props = $props();
 
 	// Validated with the dataviz palette checker (chroma, lightness, contrast on white);
 	// the brand's #587244 reads too gray for a data line.
@@ -143,7 +151,7 @@
 					y={HEIGHT - 10}
 					text-anchor={i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'}
 				>
-					{formatBucket(points[i].date, granularity)}
+					{formatBucket(points[i].date, granularity, timeZone)}
 				</text>
 			{/each}
 
@@ -192,7 +200,7 @@
 				role="status"
 			>
 				<span class="series-chart__tooltip-date">
-					{formatBucket(active.date, granularity)}{isPartial ? ' (so far)' : ''}
+					{formatBucket(active.date, granularity, timeZone)}{isPartial ? ' (so far)' : ''}
 				</span>
 				<span class="series-chart__tooltip-row">
 					<span class="series-chart__key" style:background={LINE_COLOR}></span>
