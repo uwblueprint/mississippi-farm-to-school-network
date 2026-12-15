@@ -29,7 +29,10 @@ interface MeResponse {
 	} | null;
 }
 
-export const load: LayoutServerLoad = async ({ fetch, cookies }) => {
+export const load: LayoutServerLoad = async ({ fetch, cookies, depends }) => {
+	// Lets a page refresh just the user, without rerunning its other loads.
+	depends('app:user');
+
 	const token = cookies.get('token');
 
 	if (!token) {

@@ -211,10 +211,11 @@ export async function refreshAuthTokenCookie(): Promise<void> {
 	if (user) setAuthTokenCookie(await user.getIdToken());
 }
 
-export function subscribeAuthTokenCookie(): Unsubscribe {
+/** `onSynced` runs after each sync, once the cookie matches the Firebase user. */
+export function subscribeAuthTokenCookie(onSynced?: (user: User | null) => void): Unsubscribe {
 	const auth = getFirebaseAuth();
 	return onIdTokenChanged(auth, (user) => {
-		void syncAuthTokenCookie(user);
+		void syncAuthTokenCookie(user).then(() => onSynced?.(user));
 	});
 }
 

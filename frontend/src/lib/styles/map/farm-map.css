@@ -16,8 +16,10 @@
 	background: #fff;
 }
 
+/* Narrows with the window so the map keeps a usable width beside it, down to the
+   48rem switch to the mobile layout (isMobile in routes/farms/+page.svelte). */
 .farm-map-sidebar {
-	width: 716px;
+	width: clamp(380px, 50vw, 716px);
 	max-width: 100%;
 	flex-shrink: 0;
 	display: flex;
@@ -900,20 +902,10 @@
 	line-height: 1.35;
 }
 
+/* Narrow sidebar: tighter spacing so the list keeps room. */
 @media (max-width: 900px) {
-	.farm-map-page {
-		flex-direction: column;
-	}
-
-	.farm-map-sidebar {
-		width: 100%;
-		border-right: none;
-		border-bottom: 1px solid #e5e7eb;
-		max-height: 45vh;
-	}
-
-	.farm-map-sidebar:has(.farm-detail-panel) {
-		max-height: 55vh;
+	.farm-map-sidebar__header {
+		padding: 1.5rem 1.25rem 1.25rem;
 	}
 
 	.farm-detail-panel {
@@ -922,11 +914,6 @@
 
 	.farm-detail-panel__hero {
 		height: 220px;
-	}
-
-	/* fills whatever the sidebar (max 45vh) and announcement bar leave */
-	.farm-map-panel {
-		min-height: 0;
 	}
 
 	.farm-map-legend {
@@ -975,7 +962,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 0.5rem;
-	padding: calc(env(safe-area-inset-top) + 0.75rem) 0 0.5rem;
+	padding: 0 0 0.5rem;
 	pointer-events: none;
 }
 
@@ -1113,6 +1100,19 @@
 
 .farm-map-mobile--sheet-full .farm-map-legend {
 	display: none;
+}
+
+/* Short windows: the list's header and farms scroll as one, so the farms aren't
+   squeezed into the space left under the search and filters. */
+@media (max-height: 500px) {
+	.farm-map-sidebar {
+		overflow-y: auto;
+	}
+
+	.farm-map-sidebar__list {
+		flex: none;
+		overflow: visible;
+	}
 }
 
 @media (max-height: 500px) {

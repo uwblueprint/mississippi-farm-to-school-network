@@ -83,6 +83,8 @@
 		onSelectFarm?: (farm: PublicMapFarm | null) => void;
 		onMapReady?: (map: MapboxMap) => void;
 		selectionStyle?: 'popup' | 'highlight';
+		/** Height (px) of anything covering the top or bottom of the map. */
+		topInset?: number;
 		bottomInset?: number;
 	}
 
@@ -92,6 +94,7 @@
 		onSelectFarm,
 		onMapReady,
 		selectionStyle = 'popup',
+		topInset = 0,
 		bottomInset = 0
 	}: Props = $props();
 
@@ -356,11 +359,12 @@
 			return;
 		}
 
-		const inset = untrack(() => bottomInset);
+		// Centers the farm in the part of the map that isn't covered.
+		const offsetY = untrack(() => (topInset - bottomInset) / 2);
 		map.flyTo({
 			center: [farm.location.lng, farm.location.lat],
 			zoom: Math.max(map.getZoom(), selectionStyle === 'highlight' ? CLUSTER_MAX_ZOOM + 1 : 11),
-			offset: [0, -inset / 2],
+			offset: [0, offsetY],
 			essential: true
 		});
 
