@@ -156,15 +156,20 @@ const imageResolvers = {
 
       // The small copy is only a speed-up: if it's missing or too large, the image is
       // still saved and cards use the full photo.
+      // A storage error while checking it is treated the same way.
       let thumbnailKey: string | undefined;
       if (input.hasThumbnail) {
         const candidate = buildThumbnailKey(storageKey);
-        if (await fileStorageService.fileExists(candidate)) {
-          if ((await fileStorageService.getFileSize(candidate)) <= MAX_UPLOAD_BYTES) {
-            thumbnailKey = candidate;
-          } else {
-            await fileStorageService.deleteFile(candidate).catch(() => {});
+        try {
+          if (await fileStorageService.fileExists(candidate)) {
+            if ((await fileStorageService.getFileSize(candidate)) <= MAX_UPLOAD_BYTES) {
+              thumbnailKey = candidate;
+            } else {
+              await fileStorageService.deleteFile(candidate).catch(() => {});
+            }
           }
+        } catch {
+          thumbnailKey = undefined;
         }
       }
 

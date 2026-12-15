@@ -271,6 +271,30 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
     );
   });
 
+  test('saves the image without a thumbnail when checking the small copy fails', async () => {
+    mockGetFileSize.mockImplementation(async (key: string) => {
+      if (key.endsWith('-thumb')) throw new Error('storage unavailable');
+      return 2048;
+    });
+
+    await mutation.uploadImageToFarm(
+      undefined,
+      { input: { ...baseInput, hasThumbnail: true } },
+      authContext
+    );
+
+    expect(mockCreateImageRecord).toHaveBeenCalledWith(
+      'img-uuid',
+      'farm-1',
+      'farms/farm-1/img-uuid',
+      'image/jpeg',
+      2048,
+      { width: 100, height: 200 },
+      7,
+      undefined
+    );
+  });
+
   test('throws when the uploaded object is missing from storage', async () => {
     mockFileExists.mockResolvedValue(false);
 
