@@ -1,8 +1,10 @@
 <script lang="ts">
 	import type { Map as MapboxMap } from 'mapbox-gl';
 
+	import AddFarmCard from '$lib/components/map/AddFarmCard.svelte';
 	import FarmDetailPanel from '$lib/components/map/FarmDetailPanel.svelte';
 	import FarmMap from '$lib/components/map/FarmMap.svelte';
+	import FarmMapTopBar from '$lib/components/map/FarmMapTopBar.svelte';
 	import FarmResultsList from '$lib/components/map/FarmResultsList.svelte';
 	import FarmSearch from '$lib/components/map/FarmSearch.svelte';
 	import FilterMenu from '$lib/components/map/FilterMenu.svelte';
@@ -104,6 +106,7 @@
 			{farms}
 			bind:selectedFarmId
 			selectionStyle="highlight"
+			topInset={topBarHeight}
 			bottomInset={sheetHeight}
 			onSelectFarm={showFarm}
 			onMapReady={(instance) => (map = instance)}
@@ -111,6 +114,7 @@
 	</div>
 
 	<header class="farm-map-mobile__top" bind:offsetHeight={topBarHeight}>
+		<FarmMapTopBar />
 		<div class="farm-map-mobile__search-card">
 			<div class="farm-map-mobile__search">
 				<FarmSearch {map} />
@@ -170,7 +174,6 @@
 						{farms.length} {farms.length === 1 ? 'Result' : 'Results'}
 					{/if}
 				</p>
-				<a class="farm-map__create-farm" href="/login?redirectTo=/new-farm">Create a Farm</a>
 			</div>
 		{/snippet}
 
@@ -187,6 +190,9 @@
 			<div class="farm-map-mobile__list">
 				{#if sortBy === 'distance' && locationNote}
 					<p class="farm-map-mobile__hint">{locationNote} Sorting by name for now.</p>
+				{/if}
+				{#if !loading}
+					<AddFarmCard />
 				{/if}
 				<FarmResultsList
 					{farms}
