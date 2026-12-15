@@ -89,6 +89,13 @@ const farmType = gql`
     no image. Lets list views show a photo without an N+1 of filesByFarm calls.
     """
     primary_image_url: String
+    "Small copy of primary_image_url for list cards; the full image when it has no small copy."
+    primary_thumbnail_url: String
+    """
+    All of the farm's uploaded images (see imageResolvers). Lets the public map
+    load every farm's photos in one request instead of one getImages call per farm.
+    """
+    images: [Image!]!
   }
 
   """
@@ -171,6 +178,11 @@ const farmType = gql`
   }
 
   type Query {
+    """
+    Approved, non-archived farms for the public map, or any farms for admins.
+    Omit pageNumber and pageSize to get every matching farm; pass both to paginate
+    (at most 100 per page).
+    """
     farms(filter: FarmFilter, pageNumber: Int, pageSize: Int): [FarmDTO!]!
     myFarms: [FarmDTO!]!
     farmsByProximity(lat: Float!, lng: Float!, radiusKm: Float!): [FarmDTO!]!

@@ -13,10 +13,12 @@ type ImageDoc = {
   size: number;
   dimensions: ImageDimensionsDTO;
   index: number;
+  thumbnail_key?: string;
 };
 
 function toDTO(id: string, row: ImageDoc): ImageDTO {
   return {
+    ...(row.thumbnail_key ? { thumbnail_key: row.thumbnail_key } : {}),
     id,
     farm_id: row.farm_id,
     storage_key: row.storage_key,
@@ -39,7 +41,8 @@ class ImageService implements IImageService {
     contentType: string,
     size: number,
     dimensions: ImageDimensionsDTO,
-    index: number
+    index: number,
+    thumbnailKey?: string
   ): Promise<ImageDTO> {
     try {
       const data: ImageDoc = {
@@ -49,6 +52,8 @@ class ImageService implements IImageService {
         size,
         dimensions,
         index,
+        // Firestore rejects undefined, so the field is only written when there is one.
+        ...(thumbnailKey ? { thumbnail_key: thumbnailKey } : {}),
       };
       await this.images().doc(id).set(data);
       return toDTO(id, data);

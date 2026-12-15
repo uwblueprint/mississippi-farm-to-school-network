@@ -95,7 +95,18 @@ function productRows(
 const PRODUCE_CATEGORIES = new Set(['Fruits', 'Vegetables', 'Herbs']);
 const DAIRY_EGG_CATEGORIES = new Set(['Dairy', 'Eggs']);
 
-export function getFarmProducts(farm: MapFarm): ProductRow[] {
+export function getFarmProducts(
+	farm: Pick<
+		MapFarm,
+		| 'seasonal_products'
+		| 'meat_products'
+		| 'other_products'
+		| 'seasonal_products_detail'
+		| 'dairy_eggs_detail'
+		| 'meat_products_detail'
+		| 'other_products_detail'
+	>
+): ProductRow[] {
 	const iconFor = (otherIcon: string) => (section: string) =>
 		section === 'Other' ? otherIcon : (PRODUCT_ICONS[section] ?? otherIcon);
 	const seasonal = expandProductCategories(farm.seasonal_products);

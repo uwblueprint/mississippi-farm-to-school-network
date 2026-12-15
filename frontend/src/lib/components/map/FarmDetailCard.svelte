@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { MARKER_META } from '$lib/constants/markers';
 	import { userLocation } from '$lib/state/geolocation.svelte';
-	import type { FarmMarkerType, MapFarm } from '$lib/types/farm';
+	import type { FarmMarkerType, PublicMapFarm } from '$lib/types/farm';
 	import { distanceInMiles, formatDistanceLabel } from '$lib/utils/distance';
+	import { fallbackOnError, FALLBACK_THUMBNAIL } from '$lib/utils/farm-images';
 
 	interface Props {
-		farm: MapFarm;
+		farm: PublicMapFarm;
 	}
 
 	let { farm }: Props = $props();
@@ -29,7 +30,12 @@
 
 <article class="farm-map-popup" aria-label="{farm.farm_name} details">
 	<div class="farm-map-popup__image-wrap">
-		<img class="farm-map-popup__image" src={farm.thumbnailUrl} alt="" />
+		<img
+			class="farm-map-popup__image"
+			src={farm.thumbnailUrl}
+			alt=""
+			onerror={fallbackOnError(FALLBACK_THUMBNAIL)}
+		/>
 		<span class="farm-map-popup__tag farm-tag farm-tag--{MARKER_TAG_COLOR[farm.markerType]}">
 			{marker.label}
 		</span>

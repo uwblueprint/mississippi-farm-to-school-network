@@ -1,16 +1,21 @@
 <script lang="ts">
 	import { userLocation } from '$lib/state/geolocation.svelte';
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 	import { distanceInMiles, formatDistanceLabel } from '$lib/utils/distance';
+	import { fallbackOnError, FALLBACK_THUMBNAIL } from '$lib/utils/farm-images';
 	import { getFarmTags, getTagColor } from '$lib/utils/farm-tags';
 
 	interface Props {
-		farm: MapFarm;
+		farm: PublicMapFarm;
 		selected?: boolean;
-		onSelect?: (farm: MapFarm) => void;
+		/** Load right away (cards on the current list page). */
+		eager?: boolean;
+		/** Ask the browser to fetch this thumb sooner (first few above-the-fold cards). */
+		lcp?: boolean;
+		onSelect?: (farm: PublicMapFarm) => void;
 	}
 
-	let { farm, selected = false, onSelect }: Props = $props();
+	let { farm, selected = false, eager = false, lcp = false, onSelect }: Props = $props();
 
 	const tags = $derived(getFarmTags(farm));
 	const distanceLabel = $derived(
@@ -26,7 +31,14 @@
 	class:farm-list-item--selected={selected}
 	onclick={() => onSelect?.(farm)}
 >
-	<img class="farm-list-item__thumb" src={farm.thumbnailUrl} alt="" />
+	<img
+		class="farm-list-item__thumb"
+		src={farm.thumbnailUrl}
+		alt=""
+		loading={eager ? 'eager' : 'lazy'}
+		fetchpriority={lcp ? 'high' : undefined}
+		onerror={fallbackOnError(FALLBACK_THUMBNAIL)}
+	/>
 	<div class="farm-list-item__content">
 		{#if distanceLabel}
 			<p class="farm-list-item__distance">{distanceLabel}</p>
