@@ -5,6 +5,8 @@ const config: Config = {
   testEnvironment: 'node',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
+    // ESM-only, which Jest can't load; see the stub.
+    '^request-filtering-agent$': '<rootDir>/tests/helpers/requestFilteringAgentStub.ts',
   },
   testMatch: ['**/tests/**/*.test.ts'],
   clearMocks: true,

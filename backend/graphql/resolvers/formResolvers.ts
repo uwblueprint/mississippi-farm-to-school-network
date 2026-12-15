@@ -3,6 +3,7 @@ import FormService from '@/services/implementations/formService';
 import IFormService from '@/services/interfaces/formService';
 import { FormSection, FormVersionDTO, Role } from '@/types';
 import authHelper from '@/utilities/authHelpers';
+import { checkUrl } from '@/utilities/checkUrl';
 
 const formService: IFormService = new FormService();
 
@@ -15,6 +16,14 @@ const formResolvers = {
     ): Promise<FormVersionDTO> => {
       await authHelper.requireRole(context, [Role.ADMIN, Role.FARMER]);
       return formService.getPublishedForm();
+    },
+    checkUrl: async (
+      _parent: undefined,
+      { url }: { url: string },
+      context: AuthContext
+    ): Promise<boolean> => {
+      await authHelper.requireRole(context, [Role.ADMIN, Role.FARMER]);
+      return checkUrl(url);
     },
   },
   Mutation: {

@@ -92,6 +92,8 @@ const formType = gql`
   type Query {
     "The farmer form new farms are submitted with."
     publishedForm: FormVersionDTO!
+    "Whether a link a farmer typed loads (2xx/3xx). Adds https:// if missing."
+    checkUrl(url: String!): Boolean!
   }
 
   type Mutation {
