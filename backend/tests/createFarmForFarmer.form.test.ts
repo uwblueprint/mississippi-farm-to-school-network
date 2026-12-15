@@ -273,7 +273,12 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
     };
 
     test('when a required question is unanswered', async () => {
-      const input = validInput({ answers: { food_safety_certifications: ['Food Safety Plan in Place'], primary_contact_name: 'Test Contact' } });
+      const input = validInput({
+        answers: {
+          food_safety_certifications: ['Food Safety Plan in Place'],
+          primary_contact_name: 'Test Contact',
+        },
+      });
 
       await expect(
         createFarmForFarmer(undefined, { email: 'new@example.com', input }, context)

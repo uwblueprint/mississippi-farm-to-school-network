@@ -275,10 +275,9 @@ const PRODUCE_CATEGORIES = new Set(['Fruits', 'Vegetables', 'Herbs']);
 const DAIRY_EGG_CATEGORIES = new Set(['Dairy', 'Eggs']);
 
 /** Produce notes and dairy/egg notes are collected in separate form fields. */
-export function seasonalProductLines(farm: Pick<
-	AdminFarmRow,
-	'seasonal_products' | 'seasonal_products_detail' | 'dairy_eggs_detail'
->): ProductLine[] {
+export function seasonalProductLines(
+	farm: Pick<AdminFarmRow, 'seasonal_products' | 'seasonal_products_detail' | 'dairy_eggs_detail'>
+): ProductLine[] {
 	const selected = expandProductCategories(farm.seasonal_products);
 	return [
 		...productLines(
