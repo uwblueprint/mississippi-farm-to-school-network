@@ -34,6 +34,14 @@ function buildThumbnailKey(storageKey: string): string {
   return `${storageKey}-thumb`;
 }
 
+/** Best-effort removal of a rejected upload and the small copy the browser may have sent with it. */
+async function deleteUpload(storageKey: string): Promise<void> {
+  await Promise.all([
+    fileStorageService.deleteFile(storageKey).catch(() => {}),
+    fileStorageService.deleteFile(buildThumbnailKey(storageKey)).catch(() => {}),
+  ]);
+}
+
 const imageResolvers = {
   Image: {
     farmId: (image: ImageDTO): string => image.farm_id,
@@ -140,17 +148,19 @@ const imageResolvers = {
       const storageKey = buildStorageKey(input.farmId, input.imageId);
       const exists = await fileStorageService.fileExists(storageKey);
       if (!exists) {
+        // The small copy may have landed even though the main photo didn't.
+        await fileStorageService.deleteFile(buildThumbnailKey(storageKey)).catch(() => {});
         throw new UserInputError('Uploaded file was not found in storage.');
       }
       if (!ALLOWED_IMAGE_TYPES.includes(input.contentType)) {
-        await fileStorageService.deleteFile(storageKey).catch(() => {});
+        await deleteUpload(storageKey);
         throw new UserInputError(UNSUPPORTED_IMAGE_TYPE_MESSAGE);
       }
       // The signed upload URL can't cap the body size, so check what actually
       // landed in storage rather than the size the client claims.
       const size = await fileStorageService.getFileSize(storageKey);
       if (size > MAX_UPLOAD_BYTES) {
-        await fileStorageService.deleteFile(storageKey).catch(() => {});
+        await deleteUpload(storageKey);
         throw new UserInputError(oversizedImageMessage(size));
       }
 

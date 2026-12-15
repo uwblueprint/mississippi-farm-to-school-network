@@ -301,6 +301,7 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
     await expect(
       mutation.uploadImageToFarm(undefined, { input: baseInput }, authContext)
     ).rejects.toThrow('Uploaded file was not found in storage.');
+    expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb');
     expect(mockCreateImageRecord).not.toHaveBeenCalled();
   });
 
@@ -311,6 +312,7 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
       mutation.uploadImageToFarm(undefined, { input: baseInput }, authContext)
     ).rejects.toThrow('Photos must be 10MB or smaller — this one is 15.0MB.');
     expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid');
+    expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb');
     expect(mockCreateImageRecord).not.toHaveBeenCalled();
   });
 
@@ -323,6 +325,7 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
       )
     ).rejects.toThrow('Only JPG or PNG photos can be uploaded.');
     expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid');
+    expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb');
     expect(mockCreateImageRecord).not.toHaveBeenCalled();
   });
 
