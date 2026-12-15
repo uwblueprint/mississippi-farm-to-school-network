@@ -1,11 +1,24 @@
 /**
  * Minimal in-memory stand-in for the Firestore Admin SDK, covering only what the
- * app's services use: collection/doc get-set-update-delete, single-field '=='
- * where clauses, limit, batches, and runTransaction (including create-if-absent).
+ * app's services use: collection/doc get-set-update-delete, single-field where
+ * clauses ('==' and the range operators, compared with < / >), limit, batches, and runTransaction (including create-if-absent).
  * Not a Firestore emulator — good enough for service-level unit tests.
  */
 
 type DocData = Record<string, unknown>;
+
+type WhereOp = '==' | '<' | '<=' | '>' | '>=';
+
+function matches(actual: unknown, op: WhereOp, expected: unknown): boolean {
+  if (op === '==') return actual === expected;
+  if (actual == null || expected == null) return false;
+  const a = actual as string | number;
+  const b = expected as string | number;
+  if (op === '<') return a < b;
+  if (op === '<=') return a <= b;
+  if (op === '>') return a > b;
+  return a >= b;
+}
 
 type FirestoreLikeError = Error & { code: number };
 
@@ -54,12 +67,12 @@ class FakeDocRef {
 class FakeQuery {
   constructor(
     protected store: Map<string, DocData>,
-    protected filters: Array<{ field: string; value: unknown }> = [],
+    protected filters: Array<{ field: string; op: WhereOp; value: unknown }> = [],
     protected limitCount?: number
   ) {}
 
-  where(field: string, _op: '==', value: unknown): FakeQuery {
-    return new FakeQuery(this.store, [...this.filters, { field, value }], this.limitCount);
+  where(field: string, op: WhereOp, value: unknown): FakeQuery {
+    return new FakeQuery(this.store, [...this.filters, { field, op, value }], this.limitCount);
   }
 
   limit(n: number): FakeQuery {
@@ -69,7 +82,7 @@ class FakeQuery {
   private matching(): Array<[string, DocData]> {
     let entries = [...this.store.entries()];
     for (const filter of this.filters) {
-      entries = entries.filter(([, data]) => data[filter.field] === filter.value);
+      entries = entries.filter(([, data]) => matches(data[filter.field], filter.op, filter.value));
     }
     if (this.limitCount != null) entries = entries.slice(0, this.limitCount);
     return entries;
