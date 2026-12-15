@@ -4,9 +4,10 @@
 		type BreakdownRow
 	} from '$lib/components/admin/analytics/BreakdownPanel.svelte';
 	import MetricCard, { type Metric } from '$lib/components/admin/analytics/MetricCard.svelte';
-	import RangeSelect from '$lib/components/admin/analytics/RangeSelect.svelte';
+	import SortDropdown from '$lib/components/SortDropdown.svelte';
 	import TimeSeriesChart from '$lib/components/admin/analytics/TimeSeriesChart.svelte';
 	import {
+		ANALYTICS_RANGE_ITEMS,
 		RANGE_GRANULARITY,
 		capitalize,
 		countryLabel,
@@ -129,7 +130,12 @@
 	<div class="admin-page__inner">
 		<header class="analytics-header">
 			<h1 class="admin-page__title">Analytics</h1>
-			<RangeSelect bind:value={range} />
+			<SortDropdown
+				items={ANALYTICS_RANGE_ITEMS}
+				bind:selected={range}
+				showSelectedLabel
+				ariaLabel="Date range"
+			/>
 		</header>
 
 		<section class="analytics-section" aria-labelledby="contacts-heading">
@@ -179,8 +185,8 @@
 				<p class="admin-empty-state">{trafficError}</p>
 			{:else if traffic && !traffic.configured}
 				<p class="admin-empty-state">
-					Site traffic isn't connected yet. Set VERCEL_ANALYTICS_TOKEN and VERCEL_PROJECT_ID (and
-					VERCEL_TEAM_SLUG or VERCEL_TEAM_ID for a team project) in the backend environment.
+					Site traffic isn't connected yet. Set VERCEL_ANALYTICS_TOKEN, VERCEL_PROJECT_ID and
+					VERCEL_TEAM_SLUG in the backend environment.
 				</p>
 			{:else if traffic}
 				{#if trafficError}

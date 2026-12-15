@@ -3,17 +3,17 @@ import { gql } from 'apollo-server';
 const analyticsType = gql`
   type Query {
     "Contact clicks per farm, most clicked first. Admin only."
-    contactClicksByFarm(from: String, to: String): [FarmContactClicksDTO!]!
+    contactClicksByFarm(from: String!, to: String!): [FarmContactClicksDTO!]!
     "Contact clicks over time. Admin only."
     contactClickSeries(
-      from: String
+      from: String!
       to: String!
       granularity: TrafficGranularity!
       "IANA time zone for buckets. Defaults to UTC."
       timeZone: String
     ): [ContactClickPointDTO!]!
     "Site traffic from Vercel Web Analytics. Admin only."
-    siteTraffic(from: String!, to: String!, granularity: TrafficGranularity): SiteTrafficDTO!
+    siteTraffic(from: String!, to: String!, granularity: TrafficGranularity!): SiteTrafficDTO!
   }
 
   type Mutation {
@@ -24,8 +24,6 @@ const analyticsType = gql`
   enum TrafficGranularity {
     hour
     day
-    week
-    month
   }
 
   type FarmContactClicksDTO {
@@ -57,7 +55,6 @@ const analyticsType = gql`
     pageViews: Int!
     previousVisitors: Int
     previousPageViews: Int
-    dataSince: String!
     granularity: TrafficGranularity!
     visitorsOverTime: [TrafficPointDTO!]!
     topPages: [TrafficCountDTO!]!

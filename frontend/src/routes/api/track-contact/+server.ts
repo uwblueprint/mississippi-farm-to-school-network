@@ -4,7 +4,6 @@ import { gqlRequest } from '$lib/server/graphql';
 // Proxies contact clicks to the backend and sets the session cookie used for de-duplication.
 
 const SESSION_COOKIE = 'mfsn_sid';
-const BACKEND_TIMEOUT_MS = 5_000;
 
 const TRACK_MUTATION = `
 	mutation TrackContactClick($farmId: ID!, $sessionId: String!) {
@@ -12,7 +11,7 @@ const TRACK_MUTATION = `
 	}
 `;
 
-export const POST: RequestHandler = async ({ request, cookies, fetch }) => {
+export const POST: RequestHandler = async ({ request, cookies }) => {
 	let farmId: unknown;
 	try {
 		({ farmId } = await request.json());
@@ -32,9 +31,7 @@ export const POST: RequestHandler = async ({ request, cookies, fetch }) => {
 	try {
 		await gqlRequest<{ trackContactClick: boolean }>({
 			query: TRACK_MUTATION,
-			variables: { farmId, sessionId },
-			fetch: (input, init) =>
-				fetch(input, { ...init, signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS) })
+			variables: { farmId, sessionId }
 		});
 	} catch (error) {
 		// Best-effort: never surface a failure to the visitor.

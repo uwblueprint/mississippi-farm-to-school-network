@@ -16,19 +16,19 @@ interface IAnalyticsService {
 
   /**
    * Count contact clicks per farm, highest first
-   * @param from inclusive ISO start (omit for all time)
-   * @param to exclusive ISO end (omit for now)
+   * @param from inclusive ISO start
+   * @param to exclusive ISO end
    */
-  getContactClicksByFarm(from?: string, to?: string): Promise<FarmContactClicksDTO[]>;
+  getContactClicksByFarm(from: string, to: string): Promise<FarmContactClicksDTO[]>;
 
   /**
    * Contact clicks over time, zero-filled per bucket
-   * @param from inclusive ISO start (omit to start at the first click)
+   * @param from inclusive ISO start
    * @param to exclusive ISO end
    * @param timeZone IANA time zone for buckets, default UTC
    */
   getContactClickSeries(
-    from: string | undefined,
+    from: string,
     to: string,
     granularity: TrafficGranularity,
     timeZone?: string
@@ -41,7 +41,7 @@ interface IAnalyticsService {
   getSiteTraffic(
     from: string,
     to: string,
-    granularity?: TrafficGranularity
+    granularity: TrafficGranularity
   ): Promise<SiteTrafficDTO>;
 }
 

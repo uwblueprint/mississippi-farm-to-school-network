@@ -1,7 +1,7 @@
 import { gqlClient } from '$lib/graphqlClient';
 
 export type AnalyticsRange = '24h' | '7d' | '30d';
-export type TrafficGranularity = 'hour' | 'day' | 'week' | 'month';
+export type TrafficGranularity = 'hour' | 'day';
 
 export const ANALYTICS_RANGE_ITEMS: { value: AnalyticsRange; label: string }[] = [
 	{ value: '24h', label: 'Last 24 Hours' },
@@ -57,14 +57,14 @@ export type ContactClicksSummary = {
 };
 
 const CONTACT_CLICKS_QUERY = `
-	query ContactClicksByFarm($from: String, $to: String) {
+	query ContactClicksByFarm($from: String!, $to: String!) {
 		contactClicksByFarm(from: $from, to: $to) { farmId farmName clicks }
 	}
 `;
 
 const CONTACT_CLICK_SERIES_QUERY = `
 	query ContactClickSeries(
-		$from: String
+		$from: String!
 		$to: String!
 		$granularity: TrafficGranularity!
 		$timeZone: String
@@ -96,7 +96,7 @@ async function fetchClickSeries(
 const COUNT_FIELDS = 'label pageViews visitors';
 
 const SITE_TRAFFIC_QUERY = `
-	query SiteTraffic($from: String!, $to: String!, $granularity: TrafficGranularity) {
+	query SiteTraffic($from: String!, $to: String!, $granularity: TrafficGranularity!) {
 		siteTraffic(from: $from, to: $to, granularity: $granularity) {
 			configured
 			visitors
@@ -181,9 +181,6 @@ export function formatBucket(
 	const date = new Date(iso);
 	if (granularity === 'hour') {
 		return date.toLocaleTimeString('en-US', { hour: 'numeric' });
-	}
-	if (granularity === 'month') {
-		return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone });
 	}
 	return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone });
 }

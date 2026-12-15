@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { trackContactClick } from '$lib/analytics/contact-clicks';
 	import type { MapFarm } from '$lib/types/farm';
 	import { getFarmProducts, getFarmTags, getTagColor } from '$lib/utils/farm-tags';
 
@@ -30,8 +29,15 @@
 	);
 
 	function toggleContact() {
-		// Count opens only.
-		if (!contactOpen) trackContactClick(farm.id);
+		// Count opens only. Fire-and-forget so tracking never delays or breaks the contact info.
+		if (!contactOpen) {
+			fetch('/api/track-contact', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ farmId: farm.id }),
+				keepalive: true
+			}).catch(() => {});
+		}
 		contactOpen = !contactOpen;
 	}
 

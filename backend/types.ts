@@ -396,7 +396,7 @@ export type TrafficCountDTO = { label: string; pageViews: number; visitors: numb
 
 export type TrafficPointDTO = { date: string; pageViews: number; visitors: number };
 
-export type TrafficGranularity = 'hour' | 'day' | 'week' | 'month';
+export type TrafficGranularity = 'hour' | 'day';
 
 export type SiteTrafficDTO = {
   configured: boolean;
@@ -404,7 +404,6 @@ export type SiteTrafficDTO = {
   pageViews: number;
   previousVisitors: number | null;
   previousPageViews: number | null;
-  dataSince: string;
   granularity: TrafficGranularity;
   visitorsOverTime: TrafficPointDTO[];
   topPages: TrafficCountDTO[];

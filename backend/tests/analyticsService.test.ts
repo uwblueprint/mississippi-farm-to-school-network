@@ -21,6 +21,8 @@ import { Collections } from '@/utilities/firestore';
 const SESSION_A = 'session-aaaaaaaa';
 const SESSION_B = 'session-bbbbbbbb';
 
+const ALL_TIME = ['2000-01-01T00:00:00.000Z', '2100-01-01T00:00:00.000Z'] as const;
+
 const seedFarm = async (id: string, name: string, overrides: Record<string, unknown> = {}) => {
   await mockFirestoreInstance
     .collection(Collections.farms)
@@ -55,7 +57,7 @@ describe('AnalyticsService contact clicks', () => {
     const clickDocs = await mockFirestoreInstance.collection(Collections.contactClicks).get();
     expect(clickDocs.docs).toHaveLength(4);
 
-    expect(await service.getContactClicksByFarm()).toEqual([
+    expect(await service.getContactClicksByFarm(...ALL_TIME)).toEqual([
       { farmId: 'farm-a', farmName: 'Farm A', clicks: 3 },
       { farmId: 'farm-b', farmName: 'Farm B', clicks: 1 },
     ]);
@@ -71,7 +73,7 @@ describe('AnalyticsService contact clicks', () => {
     expect(await service.trackContactClick('farm-b', SESSION_A)).toBe(true);
     expect(await service.trackContactClick('farm-a', SESSION_B)).toBe(true);
 
-    expect(await service.getContactClicksByFarm()).toEqual([
+    expect(await service.getContactClicksByFarm(...ALL_TIME)).toEqual([
       { farmId: 'farm-a', farmName: 'Farm A', clicks: 2 },
       { farmId: 'farm-b', farmName: 'Farm B', clicks: 1 },
     ]);
@@ -84,11 +86,11 @@ describe('AnalyticsService contact clicks', () => {
     await service.trackContactClick('farm-b', SESSION_A);
 
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    expect(await service.getContactClicksByFarm(sevenDaysAgo)).toEqual([
+    expect(await service.getContactClicksByFarm(sevenDaysAgo, ALL_TIME[1])).toEqual([
       { farmId: 'farm-a', farmName: 'Farm A', clicks: 1 },
       { farmId: 'farm-b', farmName: 'Farm B', clicks: 1 },
     ]);
-    expect(await service.getContactClicksByFarm(undefined, sevenDaysAgo)).toEqual([
+    expect(await service.getContactClicksByFarm(ALL_TIME[0], sevenDaysAgo)).toEqual([
       { farmId: 'farm-a', farmName: 'Farm A', clicks: 1 },
     ]);
   });
@@ -100,7 +102,7 @@ describe('AnalyticsService contact clicks', () => {
     await expect(service.trackContactClick('farm-pending', SESSION_A)).rejects.toThrow();
     await expect(service.trackContactClick('farm-archived', SESSION_A)).rejects.toThrow();
     await expect(service.trackContactClick('missing', SESSION_A)).rejects.toThrow();
-    expect(await service.getContactClicksByFarm()).toEqual([]);
+    expect(await service.getContactClicksByFarm(...ALL_TIME)).toEqual([]);
   });
 
   test('builds a zero-filled click series per day', async () => {
@@ -121,13 +123,6 @@ describe('AnalyticsService contact clicks', () => {
       { date: '2026-12-02T00:00:00.000Z', clicks: 0 },
       { date: '2026-12-03T00:00:00.000Z', clicks: 1 },
     ]);
-
-    const allTime = await service.getContactClickSeries(
-      undefined,
-      new Date(Date.now() + 1).toISOString(),
-      'day'
-    );
-    expect(allTime[0]).toEqual({ date: '2026-12-01T00:00:00.000Z', clicks: 2 });
   });
 
   test("buckets days in the viewer's time zone", async () => {
@@ -151,18 +146,8 @@ describe('AnalyticsService contact clicks', () => {
 
   test('rejects an unknown time zone', async () => {
     await expect(
-      service.getContactClickSeries(undefined, new Date().toISOString(), 'day', 'Mars/Olympus')
+      service.getContactClickSeries(ALL_TIME[0], ALL_TIME[1], 'day', 'Mars/Olympus')
     ).rejects.toThrow('Invalid time zone.');
-  });
-
-  test('returns an empty series when there are no clicks at all', async () => {
-    expect(
-      await service.getContactClickSeries(
-        undefined,
-        new Date(Date.now() + 1).toISOString(),
-        'month'
-      )
-    ).toEqual([]);
   });
 
   test('rejects malformed session ids', async () => {
@@ -173,9 +158,13 @@ describe('AnalyticsService contact clicks', () => {
 
 describe('AnalyticsService site traffic', () => {
   const env = { ...process.env };
+  const WEEK = ['2026-12-01T00:00:00.000Z', '2026-12-08T00:00:00.000Z'] as const;
 
   beforeEach(() => {
     jest.useFakeTimers({ now: new Date('2026-12-08T00:00:00Z') });
+    process.env.VERCEL_ANALYTICS_TOKEN = 'token';
+    process.env.VERCEL_PROJECT_ID = 'prj_1';
+    process.env.VERCEL_TEAM_SLUG = 'mfsn';
   });
 
   afterEach(() => {
@@ -185,24 +174,17 @@ describe('AnalyticsService site traffic', () => {
 
   test('reports not configured when Vercel credentials are missing', async () => {
     delete process.env.VERCEL_ANALYTICS_TOKEN;
-    const traffic = await new AnalyticsService().getSiteTraffic(
-      '2026-12-01T00:00:00Z',
-      '2026-12-08T00:00:00Z'
-    );
+    const traffic = await new AnalyticsService().getSiteTraffic(...WEEK, 'day');
     expect(traffic.configured).toBe(false);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
   test('maps Vercel totals, the previous period, the series and top lists', async () => {
-    process.env.VERCEL_ANALYTICS_TOKEN = 'token';
-    process.env.VERCEL_PROJECT_ID = 'prj_1';
-    process.env.VERCEL_TEAM_ID = 'team_1';
-
     mockFetch.mockImplementation(async (url: string) => {
       const { pathname, searchParams } = new URL(url);
       let data: unknown;
       if (pathname.endsWith('/count')) {
-        const isCurrent = searchParams.get('since') === '2026-12-01T00:00:00.000Z';
+        const isCurrent = searchParams.get('since') === WEEK[0];
         data = isCurrent ? { pageviews: 120, visitors: 40 } : { pageviews: 100, visitors: 50 };
       } else {
         const by = searchParams.get('by')!;
@@ -220,11 +202,7 @@ describe('AnalyticsService site traffic', () => {
       return { ok: true, json: async () => ({ data }) };
     });
 
-    const traffic = await new AnalyticsService().getSiteTraffic(
-      '2026-12-01T00:00:00Z',
-      '2026-12-08T00:00:00Z',
-      'day'
-    );
+    const traffic = await new AnalyticsService().getSiteTraffic(...WEEK, 'day');
 
     expect(traffic).toMatchObject({
       configured: true,
@@ -241,87 +219,25 @@ describe('AnalyticsService site traffic', () => {
     });
 
     const firstUrl = new URL(mockFetch.mock.calls[0][0]);
-    expect(firstUrl.searchParams.get('teamId')).toBe('team_1');
+    expect(firstUrl.searchParams.get('slug')).toBe('mfsn');
     expect(mockFetch.mock.calls[0][1].headers.Authorization).toBe('Bearer token');
     const previousCall = mockFetch.mock.calls
       .map(([url]) => new URL(url))
-      .find(
-        (u) =>
-          u.pathname.endsWith('/count') &&
-          u.searchParams.get('until') === '2026-12-01T00:00:00.000Z'
-      );
+      .find((u) => u.pathname.endsWith('/count') && u.searchParams.get('until') === WEEK[0]);
     expect(previousCall?.searchParams.get('since')).toBe('2026-11-24T00:00:00.000Z');
   });
 
-  test('a breakdown Vercel refuses comes back empty without failing the rest', async () => {
-    process.env.VERCEL_ANALYTICS_TOKEN = 'token';
-    process.env.VERCEL_PROJECT_ID = 'prj_1';
-    mockFetch.mockImplementation(async (url: string) => {
-      const { pathname, searchParams } = new URL(url);
-      if (searchParams.get('by') === 'country') {
-        return { ok: false, status: 402, text: async () => 'payment_required' };
-      }
-      const data = pathname.endsWith('/count')
-        ? { pageviews: 10, visitors: 5 }
-        : [{ [searchParams.get('by')!]: 'x', pageviews: 1, visitors: 1 }];
-      return { ok: true, json: async () => ({ data }) };
-    });
-
-    const traffic = await new AnalyticsService().getSiteTraffic(
-      '2026-12-01T00:00:00Z',
-      '2026-12-08T00:00:00Z'
-    );
-    expect(traffic.visitors).toBe(5);
-    expect(traffic.topCountries).toEqual([]);
-    expect(traffic.topPages).toHaveLength(1);
-  });
-
-  test("stays inside the plan's retention and skips the previous period beyond it", async () => {
-    process.env.VERCEL_ANALYTICS_TOKEN = 'token';
-    process.env.VERCEL_PROJECT_ID = 'prj_1';
-    delete process.env.VERCEL_ANALYTICS_RETENTION_DAYS;
-    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ data: { visitors: 1 } }) });
-
-    const traffic = await new AnalyticsService().getSiteTraffic(
-      '2025-12-08T00:00:00Z',
-      '2026-12-08T00:00:00Z',
-      'month'
-    );
-
-    const urls = mockFetch.mock.calls.map(([url]) => new URL(url));
-    const earliest = Date.parse('2026-12-08T00:00:00Z') - 31 * 24 * 60 * 60 * 1000;
-    for (const url of urls) {
-      expect(Date.parse(url.searchParams.get('since')!)).toBeGreaterThanOrEqual(earliest);
-    }
-    expect(urls.filter((u) => u.pathname.endsWith('/count'))).toHaveLength(1);
-    expect(traffic.previousVisitors).toBeNull();
-    expect(traffic.granularity).toBe('day');
-    expect(Date.parse(traffic.dataSince)).toBeGreaterThan(Date.parse('2025-12-08T00:00:00Z'));
-  });
-
-  test('identifies the team by slug when no team id is set', async () => {
-    process.env.VERCEL_ANALYTICS_TOKEN = 'token';
-    process.env.VERCEL_PROJECT_ID = 'prj_1';
-    delete process.env.VERCEL_TEAM_ID;
-    process.env.VERCEL_TEAM_SLUG = 'mfsn';
+  test("skips the previous period when it's older than Vercel keeps data", async () => {
     mockFetch.mockResolvedValue({ ok: true, json: async () => ({ data: [] }) });
 
-    await new AnalyticsService().getSiteTraffic('2026-12-01T00:00:00Z', '2026-12-08T00:00:00Z');
+    const traffic = await new AnalyticsService().getSiteTraffic(
+      '2026-11-08T00:00:00.000Z',
+      WEEK[1],
+      'day'
+    );
 
-    const url = new URL(mockFetch.mock.calls[0][0]);
-    expect(url.searchParams.get('slug')).toBe('mfsn');
-    expect(url.searchParams.has('teamId')).toBe(false);
-  });
-
-  test('rejects an unknown granularity', async () => {
-    process.env.VERCEL_ANALYTICS_TOKEN = 'token';
-    process.env.VERCEL_PROJECT_ID = 'prj_1';
-    await expect(
-      new AnalyticsService().getSiteTraffic(
-        '2026-12-01T00:00:00Z',
-        '2026-12-08T00:00:00Z',
-        'decade' as never
-      )
-    ).rejects.toThrow();
+    const counts = mockFetch.mock.calls.filter(([url]) => new URL(url).pathname.endsWith('/count'));
+    expect(counts).toHaveLength(1);
+    expect(traffic.previousVisitors).toBeNull();
   });
 });

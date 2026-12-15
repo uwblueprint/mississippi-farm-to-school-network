@@ -16,11 +16,11 @@ const analyticsResolvers = {
   Query: {
     contactClicksByFarm: async (
       _parent: undefined,
-      { from, to }: { from?: string | null; to?: string | null },
+      { from, to }: { from: string; to: string },
       context: AuthContext
     ): Promise<FarmContactClicksDTO[]> => {
       await authHelper.requireRole(context, [Role.ADMIN]);
-      return analyticsService.getContactClicksByFarm(from ?? undefined, to ?? undefined);
+      return analyticsService.getContactClicksByFarm(from, to);
     },
     contactClickSeries: async (
       _parent: undefined,
@@ -30,7 +30,7 @@ const analyticsResolvers = {
         granularity,
         timeZone,
       }: {
-        from?: string | null;
+        from: string;
         to: string;
         granularity: TrafficGranularity;
         timeZone?: string | null;
@@ -38,24 +38,15 @@ const analyticsResolvers = {
       context: AuthContext
     ): Promise<ContactClickPointDTO[]> => {
       await authHelper.requireRole(context, [Role.ADMIN]);
-      return analyticsService.getContactClickSeries(
-        from ?? undefined,
-        to,
-        granularity,
-        timeZone ?? undefined
-      );
+      return analyticsService.getContactClickSeries(from, to, granularity, timeZone ?? undefined);
     },
     siteTraffic: async (
       _parent: undefined,
-      {
-        from,
-        to,
-        granularity,
-      }: { from: string; to: string; granularity?: TrafficGranularity | null },
+      { from, to, granularity }: { from: string; to: string; granularity: TrafficGranularity },
       context: AuthContext
     ): Promise<SiteTrafficDTO> => {
       await authHelper.requireRole(context, [Role.ADMIN]);
-      return analyticsService.getSiteTraffic(from, to, granularity ?? undefined);
+      return analyticsService.getSiteTraffic(from, to, granularity);
     },
   },
   Mutation: {
