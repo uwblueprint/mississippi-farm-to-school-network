@@ -20,7 +20,7 @@ import logger from '@/utilities/logger';
 const Logger = logger(__filename);
 
 /** Repeat clicks on the same farm from the same session inside this window are not counted. */
-export const DUPLICATE_CLICK_WINDOW_MS = 30_000;
+export const DUPLICATE_CLICK_WINDOW_MS = 2 * 60_000;
 
 const SESSION_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 

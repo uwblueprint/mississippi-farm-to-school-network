@@ -2,7 +2,7 @@
 // awaits: the contact action must not wait on (or fail because of) analytics.
 
 /** Matches the backend's duplicate window; skips requests it would ignore anyway. */
-const CLIENT_DUPLICATE_WINDOW_MS = 30_000;
+const CLIENT_DUPLICATE_WINDOW_MS = 2 * 60_000;
 
 const lastSentAt = new Map<string, number>();
 
