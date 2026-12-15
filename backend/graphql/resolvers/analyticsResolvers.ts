@@ -1,4 +1,4 @@
-import { AuthContext } from '@/middlewares/auth';
+import { AuthContext, GraphQLContext } from '@/middlewares/auth';
 import AnalyticsService from '@/services/implementations/analyticsService';
 import IAnalyticsService from '@/services/interfaces/analyticsService';
 import {
@@ -9,8 +9,15 @@ import {
   TrafficGranularity,
 } from '@/types';
 import authHelper from '@/utilities/authHelpers';
+import { RateLimiter } from '@/utilities/rateLimiter';
+import { getTrackedClientIp } from '@/utilities/trackingRequest';
+
+/** Contact clicks counted per visitor IP in each window; the rest are ignored. */
+export const CONTACT_CLICK_LIMIT = 20;
+export const CONTACT_CLICK_LIMIT_WINDOW_MS = 60_000;
 
 const analyticsService: IAnalyticsService = new AnalyticsService();
+const contactClickLimiter = new RateLimiter(CONTACT_CLICK_LIMIT, CONTACT_CLICK_LIMIT_WINDOW_MS);
 
 const analyticsResolvers = {
   Query: {
@@ -52,8 +59,13 @@ const analyticsResolvers = {
   Mutation: {
     trackContactClick: async (
       _parent: undefined,
-      { farmId, sessionId }: { farmId: string; sessionId: string }
-    ): Promise<boolean> => analyticsService.trackContactClick(farmId, sessionId),
+      { farmId, sessionId }: { farmId: string; sessionId: string },
+      context: GraphQLContext
+    ): Promise<boolean> => {
+      // Sessions are easy to reset, so also limit by IP before touching Firestore.
+      if (!contactClickLimiter.allow(getTrackedClientIp(context.req))) return false;
+      return analyticsService.trackContactClick(farmId, sessionId);
+    },
   },
 };
 

@@ -37,6 +37,8 @@ export interface GqlRequestOptions {
 	variables?: Record<string, unknown>;
 	/** Firebase ID token (from cookies.get('token')) to send as a Bearer token. */
 	token?: string;
+	/** Extra headers to send with the request. */
+	headers?: Record<string, string>;
 	/** SvelteKit's `fetch` from the load/action event. Falls back to global fetch. */
 	fetch?: typeof fetch;
 }
@@ -51,6 +53,7 @@ export async function gqlRequest<T>(opts: GqlRequestOptions): Promise<T> {
 	const { query, variables, token, fetch: fetchFn = fetch } = opts;
 
 	const headers: Record<string, string> = {
+		...opts.headers,
 		'Content-Type': 'application/json'
 	};
 	if (token) {

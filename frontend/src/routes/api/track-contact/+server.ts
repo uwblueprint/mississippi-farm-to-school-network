@@ -1,7 +1,10 @@
 import type { RequestHandler } from './$types';
+import { env } from '$env/dynamic/private';
 import { gqlRequest } from '$lib/server/graphql';
 
 // Proxies contact clicks to the backend and sets the session cookie used for de-duplication.
+// The backend limits clicks by visitor IP, and only trusts the IP sent here because it comes
+// with TRACKING_SECRET (which must be the same on both servers).
 
 const SESSION_COOKIE = 'mfsn_sid';
 
@@ -11,7 +14,7 @@ const TRACK_MUTATION = `
 	}
 `;
 
-export const POST: RequestHandler = async ({ request, cookies }) => {
+export const POST: RequestHandler = async ({ request, cookies, getClientAddress }) => {
 	let farmId: unknown;
 	try {
 		({ farmId } = await request.json());
@@ -31,7 +34,11 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 	try {
 		await gqlRequest<{ trackContactClick: boolean }>({
 			query: TRACK_MUTATION,
-			variables: { farmId, sessionId }
+			variables: { farmId, sessionId },
+			headers: {
+				'x-tracking-secret': env.TRACKING_SECRET ?? '',
+				'x-client-ip': getClientAddress()
+			}
 		});
 	} catch (error) {
 		// Best-effort: never surface a failure to the visitor.
