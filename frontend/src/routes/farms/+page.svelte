@@ -17,16 +17,20 @@
 		type FarmFilters,
 		type FarmSortKey
 	} from '$lib/utils/farm-filters';
-	import { resolveFarmDisplayImages } from '$lib/utils/farm-images';
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 	import '$lib/styles/map/farm-map.css';
 
-	const isMobile = new MediaQuery('(width < 48rem)');
+	let { data } = $props();
+
+	// svelte-ignore state_referenced_locally
+	const isMobile = new MediaQuery('(width < 48rem)', data.isMobileGuess);
 
 	let map = $state<MapboxMap | null>(null);
 	let selectedFarmId = $state<string | null>(null);
-	let farms = $state<MapFarm[]>([]);
-	let loading = $state(true);
+	// svelte-ignore state_referenced_locally
+	let farms = $state<PublicMapFarm[]>(data.farms?.map(farmDtoToMapFarm) ?? []);
+	// svelte-ignore state_referenced_locally
+	let loading = $state(data.farms === null);
 	let loadError = $state<string | null>(null);
 	let filters = $state<FarmFilters>({ ...EMPTY_FARM_FILTERS });
 	let sortBy = $state<FarmSortKey | null>(null);
@@ -60,13 +64,7 @@
 				return;
 			}
 
-			const mapped = ((body.farms ?? []) as FarmDto[]).map(farmDtoToMapFarm);
-			farms = await Promise.all(
-				mapped.map(async (farm) => {
-					const images = await resolveFarmDisplayImages(farm);
-					return { ...farm, ...images };
-				})
-			);
+			farms = ((body.farms ?? []) as FarmDto[]).map(farmDtoToMapFarm);
 		} catch {
 			loadError = 'Network error. Check your connection and try again.';
 			farms = [];
@@ -77,7 +75,7 @@
 
 	onMount(() => {
 		requestUserLocation();
-		void loadFarms();
+		if (data.farms === null) void loadFarms();
 		void loadAnnouncements();
 	});
 </script>

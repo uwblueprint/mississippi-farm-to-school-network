@@ -1,9 +1,15 @@
 <script lang="ts">
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 	import { getFarmProducts, getFarmTags, getTagColor } from '$lib/utils/farm-tags';
+	import {
+		DEFAULT_FARM_COVER,
+		FALLBACK_THUMBNAIL,
+		fallbackOnError,
+		resolveFarmDisplayImages
+	} from '$lib/utils/farm-images';
 
 	interface Props {
-		farm: MapFarm;
+		farm: PublicMapFarm;
 		farmIndex: number;
 		farmCount: number;
 		onBack?: () => void;
@@ -15,12 +21,18 @@
 
 	let activeImageIndex = $state(0);
 	let contactOpen = $state(false);
+	/** All of the farm's photos, fetched when the panel opens; empty until then. */
+	let imageUrls = $state<string[]>([]);
 
 	const tags = $derived(getFarmTags(farm));
 	const products = $derived(getFarmProducts(farm));
 	const hasPrevious = $derived(farmIndex > 0);
 	const hasNext = $derived(farmIndex < farmCount - 1);
-	const hasMultipleImages = $derived(farm.imageUrls.length > 1);
+	const hasMultipleImages = $derived(imageUrls.length > 1);
+	// The list already loaded the cover photo, so show it while the rest load.
+	const heroFallback = $derived(
+		farm.thumbnailUrl === FALLBACK_THUMBNAIL ? DEFAULT_FARM_COVER : farm.thumbnailUrl
+	);
 	const websiteLabel = $derived(
 		farm.website
 			?.replace(/^https?:\/\//, '')
@@ -43,18 +55,31 @@
 
 	function showPreviousImage() {
 		if (!hasMultipleImages) return;
-		activeImageIndex = (activeImageIndex - 1 + farm.imageUrls.length) % farm.imageUrls.length;
+		activeImageIndex = (activeImageIndex - 1 + imageUrls.length) % imageUrls.length;
 	}
 
 	function showNextImage() {
 		if (!hasMultipleImages) return;
-		activeImageIndex = (activeImageIndex + 1) % farm.imageUrls.length;
+		activeImageIndex = (activeImageIndex + 1) % imageUrls.length;
 	}
 
 	$effect(() => {
-		const _trackedFarmId = farm.id;
+		const current = {
+			id: farm.id,
+			cover_photo: farm.cover_photo,
+			carousel_photos: farm.carousel_photos
+		};
 		activeImageIndex = 0;
 		contactOpen = false;
+		imageUrls = [];
+
+		let cancelled = false;
+		void resolveFarmDisplayImages(current).then((images) => {
+			if (!cancelled) imageUrls = images.imageUrls;
+		});
+		return () => {
+			cancelled = true;
+		};
 	});
 </script>
 
@@ -69,8 +94,9 @@
 			<div class="farm-detail-panel__hero-wrap">
 				<img
 					class="farm-detail-panel__hero"
-					src={farm.imageUrls[activeImageIndex] ?? farm.thumbnailUrl}
+					src={imageUrls[activeImageIndex] ?? heroFallback}
 					alt={farm.farm_name}
+					onerror={fallbackOnError(DEFAULT_FARM_COVER)}
 				/>
 				{#if hasMultipleImages}
 					<button
@@ -93,7 +119,7 @@
 			</div>
 			{#if hasMultipleImages}
 				<div class="farm-detail-panel__dots" role="tablist" aria-label="Farm photos">
-					{#each farm.imageUrls as _, index (index)}
+					{#each imageUrls as _, index (index)}
 						<button
 							type="button"
 							class="farm-detail-panel__dot"

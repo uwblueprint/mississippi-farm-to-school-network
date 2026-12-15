@@ -1,0 +1,24 @@
+# Render's free tier spins the backend down after 15 minutes without traffic, and
+# the next request then waits ~1 minute for it to boot. Pinging every 5 minutes
+# leaves room for GitHub's scheduled runs starting late.
+# An always-awake service uses ~744 of the workspace's 750 free hours per month,
+# so no other free Render service in the workspace can be kept awake too.
+name: Keep backend awake
+
+on:
+  schedule:
+    # Offset from the top of the hour, when GitHub's scheduler is busiest.
+    - cron: "2-59/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping health endpoint
+        run: >
+          curl --fail --silent --show-error --max-time 90 --retry 2
+          https://mississippi-farm-to-school-network.onrender.com/.well-known/apollo/server-health

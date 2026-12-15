@@ -19,13 +19,10 @@ class FileStorageService implements IFileStorageService {
     expirationDate.setMinutes(expirationDate.getMinutes() + expirationTimeMinutes);
 
     try {
+      // Signing happens locally, but an exists() check is a Storage round trip per
+      // file, and farm lists sign a URL for every farm's photo. A missing file just
+      // yields a URL that 404s.
       const currentBlob = bucket.file(fileName);
-      const [exists] = await currentBlob.exists();
-
-      if (!exists) {
-        throw new Error(`File with name ${fileName} not found.`);
-      }
-
       const [signedUrl] = await currentBlob.getSignedUrl({
         action: 'read',
         expires: expirationDate,

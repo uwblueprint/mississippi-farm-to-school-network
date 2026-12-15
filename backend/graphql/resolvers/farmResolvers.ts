@@ -62,17 +62,29 @@ const farmResolvers = {
       }: { filter?: FarmFilter; pageNumber?: number | null; pageSize?: number | null },
       context: AuthContext
     ) => {
-      const pageNumber = rawPageNumber ?? 1;
-      const pageSize = rawPageSize ?? 50;
+      // With neither argument, return every matching farm (the public map needs them all).
+      // With both, page as requested. Passing only one is an error.
+      const hasPageNumber = rawPageNumber != null;
+      const hasPageSize = rawPageSize != null;
+      let pageNumber: number | undefined;
+      let pageSize: number | undefined;
 
-      if (!Number.isInteger(pageNumber) || pageNumber < 1) {
-        throw new Error('pageNumber must be an integer >= 1');
-      }
-      if (!Number.isInteger(pageSize) || pageSize < 1) {
-        throw new Error('pageSize must be an integer >= 1');
-      }
-      if (pageSize > MAX_FARMS_PAGE_SIZE) {
-        throw new Error(`pageSize must not exceed ${MAX_FARMS_PAGE_SIZE}`);
+      if (hasPageNumber || hasPageSize) {
+        if (!hasPageNumber || !hasPageSize) {
+          throw new Error('pageNumber and pageSize must both be provided to paginate');
+        }
+        pageNumber = rawPageNumber!;
+        pageSize = rawPageSize!;
+
+        if (!Number.isInteger(pageNumber) || pageNumber < 1) {
+          throw new Error('pageNumber must be an integer >= 1');
+        }
+        if (!Number.isInteger(pageSize) || pageSize < 1) {
+          throw new Error('pageSize must be an integer >= 1');
+        }
+        if (pageSize > MAX_FARMS_PAGE_SIZE) {
+          throw new Error(`pageSize must not exceed ${MAX_FARMS_PAGE_SIZE}`);
+        }
       }
 
       const isAdmin = await authHelper

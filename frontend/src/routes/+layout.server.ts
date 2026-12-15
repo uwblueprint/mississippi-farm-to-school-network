@@ -14,6 +14,10 @@ const ME_QUERY = `
   }
 `;
 
+// Server-rendered pages wait for this lookup, so a slow or waking backend must not
+// hold the whole page back.
+const ME_TIMEOUT_MS = 4000;
+
 interface MeResponse {
 	me: {
 		id: string;
@@ -32,9 +36,13 @@ export const load: LayoutServerLoad = async ({ fetch, cookies }) => {
 		return { user: null };
 	}
 
-	// Any failure (network, GraphQL error, expired token) degrades to signed-out.
+	// Any failure (network, timeout, GraphQL error, expired token) degrades to signed-out.
 	try {
-		const { me } = await gqlRequest<MeResponse>({ query: ME_QUERY, token, fetch });
+		const { me } = await gqlRequest<MeResponse>({
+			query: ME_QUERY,
+			token,
+			fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(ME_TIMEOUT_MS) })
+		});
 		return { user: me ?? null };
 	} catch {
 		return { user: null };
