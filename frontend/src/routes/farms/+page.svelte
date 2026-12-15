@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { Map as MapboxMap } from 'mapbox-gl';
 
@@ -33,10 +34,24 @@
 	let filters = $state<FarmFilters>({ ...EMPTY_FARM_FILTERS });
 	let sortBy = $state<FarmSortKey | null>(null);
 	const WELCOME_KEY = 'farm-map-welcome-dismissed';
-	let showWelcome = $state(!localStorage.getItem(WELCOME_KEY));
+	// Storage can be blocked (site data disabled, some webviews) and then throws;
+	// the map must still render, so skip the modal rather than fail.
+	function welcomeDismissed(): boolean {
+		try {
+			return localStorage.getItem(WELCOME_KEY) !== null;
+		} catch {
+			return true;
+		}
+	}
+	// Signed-in admins and farmers already know what they're here for.
+	let showWelcome = $state(!page.data.user && !welcomeDismissed());
 
 	function closeWelcome() {
-		localStorage.setItem(WELCOME_KEY, '1');
+		try {
+			localStorage.setItem(WELCOME_KEY, '1');
+		} catch {
+			// can't remember the dismissal; it just shows again next visit
+		}
 		showWelcome = false;
 	}
 
@@ -131,6 +146,6 @@
 	</div>
 {/if}
 
-{#if showWelcome}
+{#if showWelcome && !page.data.user}
 	<FarmerWelcomeModal onDismiss={closeWelcome} />
 {/if}
