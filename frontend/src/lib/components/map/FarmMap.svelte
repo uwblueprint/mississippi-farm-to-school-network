@@ -226,7 +226,11 @@
 			container: mapContainer,
 			style: 'mapbox://styles/mapbox/streets-v12',
 			center: [-89.5, 32.8],
-			zoom: 6.5
+			zoom: 6.5,
+			// mapbox-gl v3 defaults to a 3D globe when zoomed out and snaps to a flat map
+			// around zoom 6, which is right where this map starts. Keep it flat at every zoom.
+			projection: 'mercator',
+			minZoom: 4
 		});
 
 		instance.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
