@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { trackContactClick } from '$lib/analytics/contact-clicks';
 	import type { MapFarm } from '$lib/types/farm';
 	import { getFarmProducts, getFarmTags, getTagColor } from '$lib/utils/farm-tags';
 
@@ -27,6 +28,12 @@
 			.replace(/\/$/, '')
 			.split('/')[0] ?? null
 	);
+
+	function toggleContact() {
+		// Count opens only, so closing the section isn't a second "contact".
+		if (!contactOpen) trackContactClick(farm.id);
+		contactOpen = !contactOpen;
+	}
 
 	function showPreviousImage() {
 		if (!hasMultipleImages) return;
@@ -143,7 +150,7 @@
 				type="button"
 				class="farm-detail-panel__contact-toggle"
 				aria-expanded={contactOpen}
-				onclick={() => (contactOpen = !contactOpen)}
+				onclick={toggleContact}
 			>
 				Contact Farm
 				<img
