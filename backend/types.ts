@@ -384,6 +384,37 @@ export type CreateAnnouncementResult = {
   overlappingAnnouncements: AnnouncementDTO[];
 };
 
+export type FarmContactClicksDTO = {
+  farmId: string;
+  farmName: string;
+  clicks: number;
+};
+
+export type ContactClickPointDTO = { date: string; clicks: number };
+
+export type TrafficCountDTO = { label: string; pageViews: number; visitors: number };
+
+export type TrafficPointDTO = { date: string; pageViews: number; visitors: number };
+
+export type TrafficGranularity = 'hour' | 'day';
+
+export type SiteTrafficDTO = {
+  configured: boolean;
+  visitors: number;
+  pageViews: number;
+  previousVisitors: number | null;
+  previousPageViews: number | null;
+  granularity: TrafficGranularity;
+  visitorsOverTime: TrafficPointDTO[];
+  topPages: TrafficCountDTO[];
+  topRoutes: TrafficCountDTO[];
+  topReferrers: TrafficCountDTO[];
+  topCountries: TrafficCountDTO[];
+  topDevices: TrafficCountDTO[];
+  topBrowsers: TrafficCountDTO[];
+  topOperatingSystems: TrafficCountDTO[];
+};
+
 export type StoredFileDTO = {
   id: string;
   storage_key: string;

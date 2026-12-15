@@ -13,7 +13,8 @@
 		{ href: '/admin/farms', label: 'Farms' },
 		{ href: '/admin/announcements', label: 'Manage Announcements' },
 		{ href: '/admin/form', label: 'Farmer Form' },
-		{ href: '/admin/archived', label: 'Deleted & Archived Farms' }
+		{ href: '/admin/archived', label: 'Deleted & Archived Farms' },
+		{ href: '/admin/analytics', label: 'Analytics' }
 	];
 
 	function isCurrent(href: string): boolean {

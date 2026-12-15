@@ -28,6 +28,19 @@
 			.split('/')[0] ?? null
 	);
 
+	function toggleContact() {
+		// Count opens only. Fire-and-forget so tracking never delays or breaks the contact info.
+		if (!contactOpen) {
+			fetch('/api/track-contact', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ farmId: farm.id }),
+				keepalive: true
+			}).catch(() => {});
+		}
+		contactOpen = !contactOpen;
+	}
+
 	function showPreviousImage() {
 		if (!hasMultipleImages) return;
 		activeImageIndex = (activeImageIndex - 1 + farm.imageUrls.length) % farm.imageUrls.length;
@@ -143,7 +156,7 @@
 				type="button"
 				class="farm-detail-panel__contact-toggle"
 				aria-expanded={contactOpen}
-				onclick={() => (contactOpen = !contactOpen)}
+				onclick={toggleContact}
 			>
 				Contact Farm
 				<img
