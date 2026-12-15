@@ -1048,6 +1048,19 @@
 	display: none;
 }
 
+/* Short windows: the list's header and farms scroll as one, so the farms aren't
+   squeezed into the space left under the search and filters. */
+@media (max-height: 500px) {
+	.farm-map-sidebar {
+		overflow-y: auto;
+	}
+
+	.farm-map-sidebar__list {
+		flex: none;
+		overflow: visible;
+	}
+}
+
 @media (max-height: 500px) {
 	.farm-map-mobile .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group {
 		display: none;

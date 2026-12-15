@@ -34,8 +34,7 @@
 	}
 
 	/* Mobile layout of /farms (see isMobile in routes/farms/+page.svelte). */
-	/* Mobile layout of /farms (isMobile in routes/farms/+page.svelte). */
-	@media (width < 48rem), (height < 31.25rem) {
+	@media (width < 48rem) {
 		.add-farm-card {
 			margin: 0.875rem 1rem 0.25rem;
 		}

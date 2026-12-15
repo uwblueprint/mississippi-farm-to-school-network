@@ -76,8 +76,7 @@
 	}
 
 	/* Mobile layout of /farms (see isMobile in routes/farms/+page.svelte). */
-	/* Mobile layout of /farms (isMobile in routes/farms/+page.svelte). */
-	@media (width < 48rem), (height < 31.25rem) {
+	@media (width < 48rem) {
 		.top-bar {
 			padding: calc(env(safe-area-inset-top) + 0.5rem) 0.75rem 0.5rem;
 		}

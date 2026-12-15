@@ -24,11 +24,9 @@
 	import type { MapFarm } from '$lib/types/farm';
 	import '$lib/styles/map/farm-map.css';
 
-	// The desktop layout needs room for the list and map side by side (see
-	// .farm-map-sidebar in farm-map.css) and enough height for the list's fixed
-	// header plus some farms. Narrower or shorter windows, such as a phone turned
-	// sideways, get the mobile layout. Keep in step with AddFarmCard and FarmMapTopBar.
-	const isMobile = new MediaQuery('(width < 48rem), (height < 31.25rem)');
+	// Below this the list and map don't fit side by side even with the list at its
+	// narrowest (see .farm-map-sidebar in farm-map.css).
+	const isMobile = new MediaQuery('(width < 48rem)');
 
 	let map = $state<MapboxMap | null>(null);
 	let selectedFarmId = $state<string | null>(null);
