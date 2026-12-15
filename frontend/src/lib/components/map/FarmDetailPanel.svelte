@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { MapFarm } from '$lib/types/farm';
 	import { getFarmProducts, getFarmTags, getTagColor } from '$lib/utils/farm-tags';
+	import { withProtocol } from '$lib/utils/url';
 
 	interface Props {
 		farm: MapFarm;
@@ -100,7 +101,7 @@
 				{#if farm.website}
 					<a
 						class="farm-detail-panel__link-btn"
-						href={farm.website}
+						href={withProtocol(farm.website)}
 						target="_blank"
 						rel="noopener noreferrer"
 						aria-label="Visit {farm.farm_name} website"
@@ -190,7 +191,9 @@
 								alt=""
 								aria-hidden="true"
 							/>
-							<a href={farm.website} target="_blank" rel="noopener noreferrer">{websiteLabel}</a>
+							<a href={withProtocol(farm.website)} target="_blank" rel="noopener noreferrer"
+								>{websiteLabel}</a
+							>
 						</div>
 					{/if}
 				</div>

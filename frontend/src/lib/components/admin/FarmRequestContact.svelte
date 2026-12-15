@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PendingFarmDto } from '$lib/types/admin';
 	import { pendingFarmOwner } from '$lib/utils/pending-request-adapter';
+	import { withProtocol } from '$lib/utils/url';
 
 	interface Props {
 		farm: PendingFarmDto;
@@ -63,7 +64,9 @@
 			<img src="/images/admin/emailIcon.svg" alt="" />
 			<span class="farm-request-modal__contact-label">Website</span>
 			<span class="farm-request-modal__contact-value">
-				<a href={farm.website} target="_blank" rel="noopener noreferrer">{farm.website}</a>
+				<a href={withProtocol(farm.website)} target="_blank" rel="noopener noreferrer"
+					>{farm.website}</a
+				>
 			</span>
 		</div>
 	{/if}
