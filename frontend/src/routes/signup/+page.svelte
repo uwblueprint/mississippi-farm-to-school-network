@@ -5,6 +5,7 @@
 	import ActionButton from '$lib/components/ActionButton.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import TextInput from '$lib/components/TextInput.svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import PasswordRequirements from '$lib/components/auth/PasswordRequirements.svelte';
 	import {
@@ -22,6 +23,11 @@
 	let showEmailExistsActions = $state(false);
 	let errorMessage = $state('');
 	let isSubmitting = $state(false);
+
+	// The form is server-rendered, so it can be clicked before the JS handler is attached.
+	// A native submit would reload the page (losing input), so keep it disabled until hydrated.
+	let hydrated = $state(false);
+	onMount(() => (hydrated = true));
 
 	const passwordValid = $derived(isPasswordValid(password));
 	const canSubmit = $derived(passwordValid && email.trim().length > 0 && !isSubmitting);
@@ -83,7 +89,7 @@
 					</div>
 
 					<div class="signup-form-section">
-						<form class="auth-form" novalidate onsubmit={handleSubmit}>
+						<form class="auth-form" method="post" novalidate onsubmit={handleSubmit}>
 							<TextInput
 								label="Email Address"
 								type="email"
@@ -127,7 +133,8 @@
 									variant="primary"
 									block
 									type="submit"
-									disabled={!canSubmit}
+									disabled={!hydrated || !canSubmit}
+									loading={isSubmitting}
 									label={isSubmitting ? 'Continuing…' : 'Continue'}
 								/>
 

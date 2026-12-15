@@ -3,6 +3,7 @@
 	import '$lib/styles/auth/auth-form.css';
 	import AuthPageLayout from '$lib/components/auth/AuthPageLayout.svelte';
 	import AuthStatusMessage from '$lib/components/auth/AuthStatusMessage.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import { goto } from '$app/navigation';
 	import {
 		getAuthErrorMessage,
@@ -121,5 +122,8 @@
 				{resendLabel}
 			</button>
 		</div>
+	{:else}
+		<!-- Checking the session (and redirecting if already verified) before showing the page. -->
+		<Spinner />
 	{/if}
 </AuthPageLayout>

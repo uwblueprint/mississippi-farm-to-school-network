@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AnnouncementsCalendarView from '$lib/components/announcements/AnnouncementsCalendarView.svelte';
 	import AnnouncementsListView from '$lib/components/announcements/AnnouncementsListView.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import ViewTogglePill from '$lib/components/announcements/ViewTogglePill.svelte';
 	import plusIcon from '$lib/assets/announcements/plus-white.svg';
 
@@ -25,11 +26,17 @@
 			</a>
 		</div>
 
-		{#if view === 'list'}
-			<AnnouncementsListView announcements={data.announcements} />
-		{:else}
-			<AnnouncementsCalendarView announcements={data.announcements} />
-		{/if}
+		{#await data.announcements}
+			<Spinner />
+		{:then announcements}
+			{#if view === 'list'}
+				<AnnouncementsListView {announcements} />
+			{:else}
+				<AnnouncementsCalendarView {announcements} />
+			{/if}
+		{:catch}
+			<p class="admin-empty-state">Couldn't load announcements. Please try again.</p>
+		{/await}
 	</div>
 </div>
 

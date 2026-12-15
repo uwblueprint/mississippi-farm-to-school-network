@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import FarmCard from '$lib/components/FarmCard.svelte';
 	import ActionButton from '$lib/components/ActionButton.svelte';
+	import Spinner from '$lib/components/Spinner.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import RequestedChangesCard from '$lib/components/RequestedChangesCard.svelte';
 	import ApprovedCard from '$lib/components/ApprovedCard.svelte';
@@ -194,7 +195,7 @@
 	</header>
 
 	{#if loading}
-		<p class="farms-message">Loading your farms…</p>
+		<Spinner />
 	{:else if errorMessage}
 		<p class="farms-message farms-message--error" role="alert">{errorMessage}</p>
 	{:else if farms.length === 0}
