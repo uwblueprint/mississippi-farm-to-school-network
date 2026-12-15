@@ -4,8 +4,8 @@ import { FALLBACK_THUMBNAIL } from '$lib/utils/farm-images';
 
 /** FarmDTO fields returned by `/api/farms` (see FARM_FIELDS). */
 export type FarmDto = Omit<PublicMapFarm, 'markerType' | 'thumbnailUrl'> & {
-	/** Signed URL of the cover photo, or null when the farm has none. */
-	primary_image_url: string | null;
+	/** Signed URL of the cover photo's small copy, or null when the farm has no photos. */
+	primary_thumbnail_url: string | null;
 };
 
 /** Normalize API FarmDTO JSON into PublicMapFarm (adds marker + cover thumbnail). */
@@ -43,7 +43,7 @@ export function farmDtoToMapFarm(dto: FarmDto): PublicMapFarm {
 		createdAt: dto.createdAt,
 		updatedAt: dto.updatedAt,
 		markerType: 'farm',
-		thumbnailUrl: dto.primary_image_url ?? FALLBACK_THUMBNAIL
+		thumbnailUrl: dto.primary_thumbnail_url ?? FALLBACK_THUMBNAIL
 	};
 
 	farm.markerType = getMarkerType(farm);

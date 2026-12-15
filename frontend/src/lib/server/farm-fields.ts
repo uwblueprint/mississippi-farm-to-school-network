@@ -32,7 +32,7 @@ export const FARM_FIELDS = `
 	delivery_details
 	cover_photo
 	carousel_photos
-	primary_image_url
+	primary_thumbnail_url
 	status
 	createdAt
 	updatedAt

@@ -48,9 +48,12 @@
 
 	const locationNote = $derived(getLocationNote(userLocation.status));
 
-	// Back to the first page whenever filtering or sorting produces a new list.
+	// Back to the first page whenever filtering or sorting changes which farms are listed
+	// or their order. Compares ids because `farms` is also a new array, with the same
+	// farms, when the visitor's location arrives.
+	const listedIds = $derived(farms.map((farm) => farm.id).join());
 	let page = $derived.by(() => {
-		void farms;
+		void listedIds;
 		return 1;
 	});
 

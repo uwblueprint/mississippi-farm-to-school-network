@@ -54,6 +54,50 @@ const toFarmImageDTO = async (record: StoredFileDTO): Promise<FarmImageDTO> => (
   url: await fileStorageService.getFile(record.storage_key),
 });
 
+type CoverFarm = {
+  id: string;
+  cover_photo?: string | null;
+  carousel_photos?: string[] | null;
+};
+
+/**
+ * Signed URL of the farm's cover image, or null when it has none.
+ *
+ * `cover_photo` holds the id of the cover image (an id, not a URL — storage
+ * URLs are short-lived signed URLs, so they are resolved fresh on every
+ * read). Photos uploaded through the farm forms live in `images`; older
+ * uploads live in `stored_files`. Without a matching cover, the first
+ * carousel photo, then the lowest-index / oldest image is used.
+ */
+async function resolveCoverUrl(
+  farm: CoverFarm,
+  size: 'full' | 'thumbnail'
+): Promise<string | null> {
+  try {
+    const images = await imageService.getImagesByFarm(farm.id);
+    if (images.length > 0) {
+      const byId = (id?: string | null) =>
+        id ? images.find((image) => image.id === id) : undefined;
+      const chosen = byId(farm.cover_photo) ?? byId(farm.carousel_photos?.[0]) ?? images[0];
+      const thumbnailKey = size === 'thumbnail' ? chosen.thumbnail_key : undefined;
+      return await fileStorageService.getFile(thumbnailKey ?? chosen.storage_key);
+    }
+
+    const records = await storedFileService.getRecordsByFarm(farm.id);
+    if (records.length === 0) {
+      return null;
+    }
+    const cover = farm.cover_photo
+      ? records.find((record) => record.id === farm.cover_photo)
+      : undefined;
+    return await fileStorageService.getFile((cover ?? records[0]).storage_key);
+  } catch {
+    // A single unreadable/missing file must not fail the whole farms query —
+    // the card just falls back to its empty state.
+    return null;
+  }
+}
+
 const fileStorageResolvers = {
   Query: {
     getFile: async (
@@ -226,44 +270,11 @@ const fileStorageResolvers = {
   // Field resolver on FarmDTO (merged with farmResolvers in graphql/index.ts).
   // Lives here because this is where the stored-file + storage services are wired.
   FarmDTO: {
-    /**
-     * The farm's cover image, or null when it has none.
-     *
-     * `cover_photo` holds the id of the cover image (an id, not a URL — storage
-     * URLs are short-lived signed URLs, so they are resolved fresh on every
-     * read). Photos uploaded through the farm forms live in `images`; older
-     * uploads live in `stored_files`. Without a matching cover, the first
-     * carousel photo, then the lowest-index / oldest image is used.
-     */
-    primary_image_url: async (farm: {
-      id: string;
-      cover_photo?: string | null;
-      carousel_photos?: string[] | null;
-    }): Promise<string | null> => {
-      try {
-        const images = await imageService.getImagesByFarm(farm.id);
-        if (images.length > 0) {
-          const byId = (id?: string | null) =>
-            id ? images.find((image) => image.id === id) : undefined;
-          const chosen = byId(farm.cover_photo) ?? byId(farm.carousel_photos?.[0]) ?? images[0];
-          // Cards show the small copy when the photo has one.
-          return await fileStorageService.getFile(chosen.thumbnail_key ?? chosen.storage_key);
-        }
-
-        const records = await storedFileService.getRecordsByFarm(farm.id);
-        if (records.length === 0) {
-          return null;
-        }
-        const cover = farm.cover_photo
-          ? records.find((record) => record.id === farm.cover_photo)
-          : undefined;
-        return await fileStorageService.getFile((cover ?? records[0]).storage_key);
-      } catch {
-        // A single unreadable/missing file must not fail the whole farms query —
-        // the card just falls back to its empty state.
-        return null;
-      }
-    },
+    /** The farm's full-size cover image, or null when it has none. */
+    primary_image_url: (farm: CoverFarm): Promise<string | null> => resolveCoverUrl(farm, 'full'),
+    /** Small copy of the cover image for list cards; the full image when it has no copy. */
+    primary_thumbnail_url: (farm: CoverFarm): Promise<string | null> =>
+      resolveCoverUrl(farm, 'thumbnail'),
   },
 };
 

@@ -6,8 +6,11 @@
 	 * paint for the first time after the load event, so load alone isn't enough.
 	 * Never waits more than FIRST_PAINT_TIMEOUT_MS for the paint signal: it can be
 	 * missing (old browsers, no PerformanceObserver) or never arrive (background tab).
+	 * Never waits more than PAGE_LOAD_TIMEOUT_MS for the load event either: it needs every
+	 * photo on the list page, which can take minutes on a slow connection.
 	 */
 	const FIRST_PAINT_TIMEOUT_MS = 3000;
+	const PAGE_LOAD_TIMEOUT_MS = 5000;
 
 	function afterPageLoad(): Promise<void> {
 		return new Promise((resolve) => {
@@ -46,7 +49,17 @@
 				}
 			};
 			if (document.readyState === 'complete') afterFirstPaint();
-			else window.addEventListener('load', afterFirstPaint, { once: true });
+			else {
+				const onLoad = () => {
+					clearTimeout(loadTimer);
+					afterFirstPaint();
+				};
+				const loadTimer = setTimeout(() => {
+					window.removeEventListener('load', onLoad);
+					afterFirstPaint();
+				}, PAGE_LOAD_TIMEOUT_MS);
+				window.addEventListener('load', onLoad, { once: true });
+			}
 		});
 	}
 </script>
