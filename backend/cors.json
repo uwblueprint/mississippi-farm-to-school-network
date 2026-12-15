@@ -1,6 +1,10 @@
 [
   {
-    "origin": ["http://localhost:5173", "http://localhost:3000"],
+    "origin": [
+      "http://localhost:5173",
+      "http://localhost:3000",
+      "https://mississippi-farm-to-school-network.vercel.app"
+    ],
     "method": ["GET", "PUT"],
     "responseHeader": ["Content-Type"],
     "maxAgeSeconds": 3600
