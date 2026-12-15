@@ -33,7 +33,8 @@
 		color: #696c78;
 	}
 
-	@media (width < 48rem) {
+	/* Mobile layout of /farms (see isMobile in routes/farms/+page.svelte). */
+	@media (width <= 900px) {
 		.add-farm-card {
 			margin: 0.875rem 1rem 0.25rem;
 		}

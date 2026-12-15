@@ -24,7 +24,9 @@
 	import type { MapFarm } from '$lib/types/farm';
 	import '$lib/styles/map/farm-map.css';
 
-	const isMobile = new MediaQuery('(width < 48rem)');
+	// Up to 900px the desktop sidebar (716px wide) leaves too little room for the map,
+	// so use the mobile layout. Keep in step with the 900px rules in farm-map.css.
+	const isMobile = new MediaQuery('(width <= 900px)');
 
 	let map = $state<MapboxMap | null>(null);
 	let selectedFarmId = $state<string | null>(null);
