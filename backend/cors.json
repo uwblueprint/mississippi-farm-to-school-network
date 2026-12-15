@@ -3,6 +3,7 @@
     "origin": [
       "http://localhost:5173",
       "http://localhost:3000",
+      "https://msfarmfreshmap.vercel.app",
       "https://mississippi-farm-to-school-network.vercel.app"
     ],
     "method": ["GET", "PUT"],
