@@ -109,7 +109,11 @@ const createFarm = farmResolvers.Mutation.createFarm as (
 
 const farms = farmResolvers.Query.farms as (
   parent: undefined,
-  args: { filter?: Record<string, unknown> },
+  args: {
+    filter?: Record<string, unknown>;
+    pageNumber?: number | null;
+    pageSize?: number | null;
+  },
   context: AuthContext
 ) => Promise<unknown>;
 
@@ -260,7 +264,7 @@ describe('farmResolvers.Query.farms', () => {
 
     await farms(undefined, {}, authContext);
 
-    expect(mockGetFarms).toHaveBeenCalledWith(1, 50, {
+    expect(mockGetFarms).toHaveBeenCalledWith(undefined, undefined, {
       status: FarmStatus.APPROVED,
       is_archived: false,
     });
@@ -271,7 +275,7 @@ describe('farmResolvers.Query.farms', () => {
 
     await farms(undefined, { filter: { is_archived: true } }, authContext);
 
-    expect(mockGetFarms).toHaveBeenCalledWith(1, 50, {
+    expect(mockGetFarms).toHaveBeenCalledWith(undefined, undefined, {
       status: FarmStatus.APPROVED,
       is_archived: false,
     });
@@ -282,7 +286,7 @@ describe('farmResolvers.Query.farms', () => {
 
     await farms(undefined, { filter: { is_archived: true } }, authContext);
 
-    expect(mockGetFarms).toHaveBeenCalledWith(1, 50, { is_archived: true });
+    expect(mockGetFarms).toHaveBeenCalledWith(undefined, undefined, { is_archived: true });
   });
 
   test('admin: no filter returns all farms (archived and active)', async () => {
@@ -290,7 +294,27 @@ describe('farmResolvers.Query.farms', () => {
 
     await farms(undefined, {}, authContext);
 
-    expect(mockGetFarms).toHaveBeenCalledWith(1, 50, undefined);
+    expect(mockGetFarms).toHaveBeenCalledWith(undefined, undefined, undefined);
+  });
+
+  test('paginates when both pageNumber and pageSize are provided', async () => {
+    mockRequireRole.mockRejectedValue(new Error('Forbidden'));
+
+    await farms(undefined, { pageNumber: 2, pageSize: 20 }, authContext);
+
+    expect(mockGetFarms).toHaveBeenCalledWith(2, 20, {
+      status: FarmStatus.APPROVED,
+      is_archived: false,
+    });
+  });
+
+  test('rejects pagination when only one of pageNumber or pageSize is provided', async () => {
+    mockRequireRole.mockRejectedValue(new Error('Forbidden'));
+
+    await expect(farms(undefined, { pageSize: 20 }, authContext)).rejects.toThrow(
+      'pageNumber and pageSize must both be provided to paginate'
+    );
+    expect(mockGetFarms).not.toHaveBeenCalled();
   });
 });
 

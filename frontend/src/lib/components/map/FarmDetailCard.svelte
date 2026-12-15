@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { userLocation } from '$lib/state/geolocation.svelte';
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 	import { distanceInMiles, formatDistanceLabel } from '$lib/utils/distance';
+	import { fallbackOnError, FALLBACK_THUMBNAIL } from '$lib/utils/farm-images';
 	import { getFarmTags, getTagColor } from '$lib/utils/farm-tags';
 
 	interface Props {
-		farm: MapFarm;
+		farm: PublicMapFarm;
 	}
 
 	let { farm }: Props = $props();
@@ -20,7 +21,12 @@
 
 <article class="farm-map-popup" aria-label="{farm.farm_name} details">
 	<div class="farm-map-popup__image-wrap">
-		<img class="farm-map-popup__image" src={farm.thumbnailUrl} alt="" />
+		<img
+			class="farm-map-popup__image"
+			src={farm.thumbnailUrl}
+			alt=""
+			onerror={fallbackOnError(FALLBACK_THUMBNAIL)}
+		/>
 		{#if tags[0]}
 			<span class="farm-map-popup__tag farm-tag farm-tag--{getTagColor(tags[0])}">{tags[0]}</span>
 		{/if}

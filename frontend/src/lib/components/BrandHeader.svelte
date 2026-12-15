@@ -1,4 +1,6 @@
 <script lang="ts">
+	import mfsnLogo from '$lib/assets/mfsnLogo.png';
+
 	const DEFAULT_TITLE = 'Mississippi Farm to School Network';
 
 	interface Props {
@@ -9,7 +11,7 @@
 
 	let {
 		title = DEFAULT_TITLE,
-		logoSrc = '/images/mfsnLogo.svg',
+		logoSrc = mfsnLogo,
 		logoAlt = "Mississippi Farm to School Network's logo"
 	}: Props = $props();
 </script>

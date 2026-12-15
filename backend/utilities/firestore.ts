@@ -17,6 +17,8 @@ export const Collections = {
   // a query that previously returned no results).
   farmUsdaIds: 'farm_usda_ids',
   formVersions: 'form_versions',
+  contactClicks: 'contact_clicks',
+  contactClickLocks: 'contact_click_locks',
 } as const;
 
 export type FirestoreLocation = { lat: number; lng: number };

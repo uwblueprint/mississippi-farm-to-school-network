@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { resolveFarmDisplayImages } from '$lib/utils/farm-images';
+	import {
+		DEFAULT_FARM_COVER,
+		fallbackOnError,
+		resolveFarmDisplayImages
+	} from '$lib/utils/farm-images';
 
 	interface Props {
 		farmId: string;
@@ -55,6 +59,7 @@
 				class="farm-request-modal__photo"
 				src={imageUrls[photoIndex]}
 				alt="Photo {photoIndex + 1} of {imageUrls.length} of {farmName}"
+				onerror={fallbackOnError(DEFAULT_FARM_COVER)}
 			/>
 			{#if imageUrls.length > 1}
 				<button

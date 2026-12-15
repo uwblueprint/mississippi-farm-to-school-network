@@ -8,9 +8,22 @@ export type FarmImageDto = {
 };
 
 /** Shown wherever a farm has no uploaded photos; a real upload replaces it. */
-export const DEFAULT_FARM_COVER = '/images/default-farm-cover.jpg';
+export const DEFAULT_FARM_COVER = '/images/default-farm-cover.webp';
 
-const FALLBACK_THUMBNAIL = DEFAULT_FARM_COVER;
+/** Smaller copy of DEFAULT_FARM_COVER for the list thumbnail and map popup. */
+export const FALLBACK_THUMBNAIL = '/images/default-farm-thumb.webp';
+
+/**
+ * `onerror` handler that swaps a broken photo (e.g. a signed URL for a file that's
+ * gone from storage) for a fallback image. Only swaps once, so a broken fallback
+ * can't loop.
+ */
+export function fallbackOnError(fallback: string) {
+	return (event: Event) => {
+		const img = event.currentTarget as HTMLImageElement;
+		if (img.getAttribute('src') !== fallback) img.src = fallback;
+	};
+}
 
 /**
  * Order image IDs: cover first, then carousel_photos, then any remaining by index.

@@ -1,8 +1,10 @@
 <script lang="ts">
 	import type { Map as MapboxMap } from 'mapbox-gl';
 
+	import AddFarmCard from '$lib/components/map/AddFarmCard.svelte';
 	import FarmDetailPanel from '$lib/components/map/FarmDetailPanel.svelte';
 	import FarmMap from '$lib/components/map/FarmMap.svelte';
+	import FarmMapTopBar from '$lib/components/map/FarmMapTopBar.svelte';
 	import FarmResultsList from '$lib/components/map/FarmResultsList.svelte';
 	import FarmSearch from '$lib/components/map/FarmSearch.svelte';
 	import FilterMenu from '$lib/components/map/FilterMenu.svelte';
@@ -20,10 +22,10 @@
 		type FarmFilters,
 		type FarmSortKey
 	} from '$lib/utils/farm-filters';
-	import type { MapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 
 	interface Props {
-		farms: MapFarm[];
+		farms: PublicMapFarm[];
 		totalCount: number;
 		filters: FarmFilters;
 		sortBy: FarmSortKey | null;
@@ -49,6 +51,15 @@
 
 	const locationNote = $derived(getLocationNote(userLocation.status));
 
+	// Back to the first page whenever filtering or sorting changes which farms are listed
+	// or their order. Compares ids because `farms` is also a new array, with the same
+	// farms, when the visitor's location arrives.
+	const listedIds = $derived(farms.map((farm) => farm.id).join());
+	let page = $derived.by(() => {
+		void listedIds;
+		return 1;
+	});
+
 	const getDistanceSelection = () => (filters.maxDistance === null ? [] : [filters.maxDistance]);
 	const setDistanceSelection = (next: number[]) => (filters.maxDistance = next[0] ?? null);
 
@@ -67,7 +78,7 @@
 	}
 
 	/** Pin or list tap: half shows the farm card and still leaves its pin in view. */
-	function showFarm(farm: MapFarm | null) {
+	function showFarm(farm: PublicMapFarm | null) {
 		if (!farm) return;
 		selectedFarmId = farm.id;
 		snap = 'half';
@@ -95,6 +106,7 @@
 			{farms}
 			bind:selectedFarmId
 			selectionStyle="highlight"
+			topInset={topBarHeight}
 			bottomInset={sheetHeight}
 			onSelectFarm={showFarm}
 			onMapReady={(instance) => (map = instance)}
@@ -102,6 +114,7 @@
 	</div>
 
 	<header class="farm-map-mobile__top" bind:offsetHeight={topBarHeight}>
+		<FarmMapTopBar />
 		<div class="farm-map-mobile__search-card">
 			<div class="farm-map-mobile__search">
 				<FarmSearch {map} />
@@ -161,7 +174,6 @@
 						{farms.length} {farms.length === 1 ? 'Result' : 'Results'}
 					{/if}
 				</p>
-				<a class="farm-map__create-farm" href="/login?redirectTo=/new-farm">Create a Farm</a>
 			</div>
 		{/snippet}
 
@@ -179,13 +191,18 @@
 				{#if sortBy === 'distance' && locationNote}
 					<p class="farm-map-mobile__hint">{locationNote} Sorting by name for now.</p>
 				{/if}
+				{#if !loading}
+					<AddFarmCard />
+				{/if}
 				<FarmResultsList
 					{farms}
 					{totalCount}
+					{page}
 					{selectedFarmId}
 					{loading}
 					{error}
 					onSelect={showFarm}
+					onPageChange={(next) => (page = next)}
 					onClearFilters={clearFilters}
 				/>
 			</div>

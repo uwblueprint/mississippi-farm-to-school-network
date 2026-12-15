@@ -1003,8 +1003,15 @@ class FarmService implements IFarmService {
           tx.delete(doc.ref);
         }
 
+        // Images can also have a small copy stored under thumbnail_key.
         return [...imagesSnap.docs, ...filesSnap.docs]
-          .map((doc) => (doc.data() as { storage_key?: string }).storage_key)
+          .flatMap((doc) => {
+            const { storage_key, thumbnail_key } = doc.data() as {
+              storage_key?: string;
+              thumbnail_key?: string;
+            };
+            return [storage_key, thumbnail_key];
+          })
           .filter((key): key is string => Boolean(key));
       });
       return [...new Set(storageKeys)];

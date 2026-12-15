@@ -104,7 +104,17 @@ const SEASONAL_SECTIONS: FoodCategorySection[] = [
 	'Herbs'
 ];
 
-export function getFarmProducts(farm: MapFarm): ProductRow[] {
+export function getFarmProducts(
+	farm: Pick<
+		MapFarm,
+		| 'seasonal_products'
+		| 'meat_products'
+		| 'other_products'
+		| 'seasonal_products_detail'
+		| 'meat_products_detail'
+		| 'other_products_detail'
+	>
+): ProductRow[] {
 	const rows: ProductRow[] = [];
 
 	for (const section of SEASONAL_SECTIONS) {

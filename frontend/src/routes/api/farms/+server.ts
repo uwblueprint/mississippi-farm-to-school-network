@@ -1,51 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getGraphqlUrl } from '$lib/server/graphql-url';
-
-const FARM_FIELDS = `
-	id
-	owner_user_id
-	usda_farm_id
-	farm_name
-	primary_phone
-	primary_email
-	website
-	social_media
-	farm_address
-	county
-	cities_served
-	location { lat lng }
-	seasonal_products
-	meat_products
-	other_products
-	seasonal_products_detail
-	meat_products_detail
-	other_products_detail
-	growing_practices
-	food_safety_certifications
-	farm_experiences
-	farm_characteristics
-	farm_to_school_sales
-	market_sales_data { market times }
-	f2s_experience
-	delivery_details
-	csa_pickup_spots
-	csa_pickup_hours
-	processing_abilities
-	cover_photo
-	carousel_photos
-	status
-	createdAt
-	updatedAt
-`;
-
-const FARMS_QUERY = `
-	query Farms {
-		farms {
-			${FARM_FIELDS}
-		}
-	}
-`;
+import { FARM_FIELDS, FARMS_QUERY } from '$lib/server/farm-fields';
 
 const FARMS_BY_PROXIMITY_QUERY = `
 	query FarmsByProximity($lat: Float!, $lng: Float!, $radiusKm: Float!) {
@@ -90,5 +46,10 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 	}
 
 	const farms = useProximity ? payload.data.farmsByProximity : payload.data.farms;
-	return json({ ok: true, farms });
+	// Cached by Vercel's CDN, not browsers. Keep well under the 60-minute expiry
+	// of the signed image URLs in the response.
+	return json(
+		{ ok: true, farms },
+		{ headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' } }
+	);
 };

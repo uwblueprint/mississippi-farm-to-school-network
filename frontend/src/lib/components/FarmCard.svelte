@@ -1,14 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { FARM_STATUS_STYLES, type FarmDisplayStatus } from '$lib/farmStatus';
-	import { DEFAULT_FARM_COVER } from '$lib/utils/farm-images';
+	import { DEFAULT_FARM_COVER, fallbackOnError } from '$lib/utils/farm-images';
 
 	interface Props {
 		/** Farm id (used by callers to build hrefs / mutation targets). */
 		id?: string;
 		/**
-		 * Farm image source (e.g. a signed URL from getFile()). When absent/null
-		 * the card shows the default farm cover.
+		 * Farm image source (e.g. a signed URL from getFile()). When absent/null,
+		 * or when it fails to load, the card shows the default farm cover.
 		 */
 		imageUrl?: string | null;
 		/** Accessibility label for the image. */
@@ -85,12 +85,12 @@
 			{statusStyle.label}
 		</div>
 	{/if}
-	<div
+	<img
 		class="farm-card__image"
-		role="img"
-		aria-label={imageAlt}
-		style="background-image: url('{imageUrl || DEFAULT_FARM_COVER}')"
-	></div>
+		src={imageUrl || DEFAULT_FARM_COVER}
+		alt={imageAlt}
+		onerror={fallbackOnError(DEFAULT_FARM_COVER)}
+	/>
 	<div class="farm-card__body">
 		<div class="farm-card__text">
 			{#if title}<span class="farm-card__title">{title}</span>{/if}
@@ -172,15 +172,14 @@
 	}
 
 	.farm-card__image {
+		display: block;
 		width: 100%;
 		aspect-ratio: 482 / 225; /* keeps the ~60% image proportion as the card scales */
 		border-bottom: 1.922px solid #d9d9d9; /* divider matching the outer card border */
 		border-bottom-left-radius: 11.535px;
 		border-bottom-right-radius: 11.535px;
 		background-color: #e6e6e6; /* empty state, and fallback while an image loads */
-		background-repeat: no-repeat;
-		background-size: cover;
-		background-position: center;
+		object-fit: cover;
 	}
 
 	.farm-card__body {

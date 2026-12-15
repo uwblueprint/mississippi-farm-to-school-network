@@ -10,6 +10,7 @@ interface IImageService {
    * @param size size of the uploaded image in bytes
    * @param dimensions pixel dimensions of the image
    * @param index ordering index (0 = thumbnail, >= 1 = gallery order)
+   * @param thumbnailKey optional key of a small copy of the image used by list cards
    * @returns the created ImageDTO
    * @throws Error if creation fails
    */
@@ -20,7 +21,8 @@ interface IImageService {
     contentType: string,
     size: number,
     dimensions: ImageDimensionsDTO,
-    index: number
+    index: number,
+    thumbnailKey?: string
   ): Promise<ImageDTO>;
 
   /**
