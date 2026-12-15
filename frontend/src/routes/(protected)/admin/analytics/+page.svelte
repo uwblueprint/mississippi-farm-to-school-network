@@ -34,17 +34,6 @@
 	let clicksMetric = $state('clicks');
 	let chartMetric = $state<'visitors' | 'pageViews'>('visitors');
 
-	// The backend starts later than asked when Vercel's plan doesn't keep that much history.
-	const trafficCut = $derived.by(() => {
-		if (!traffic?.configured) return null;
-		const cutBy = Date.parse(traffic.dataSince) - Date.parse(traffic.requestedFrom);
-		if (cutBy < 24 * 60 * 60 * 1000) return null;
-		return new Date(traffic.dataSince).toLocaleDateString('en-US', {
-			month: 'short',
-			day: 'numeric'
-		});
-	});
-
 	const errorMessage = (error: unknown, fallback: string) =>
 		error instanceof Error ? error.message : fallback;
 
@@ -183,11 +172,6 @@
 		<section class="analytics-section" aria-labelledby="traffic-heading">
 			<div class="analytics-section__heading">
 				<h2 id="traffic-heading" class="analytics-section__title">Site Traffic</h2>
-				{#if trafficCut}
-					<p class="analytics-section__hint">
-						Vercel's current plan keeps about a month of data, so this shows {trafficCut} onward.
-					</p>
-				{/if}
 			</div>
 
 			{#if traffic === null && trafficLoading}
@@ -303,12 +287,6 @@
 		font-size: 1.25rem;
 		font-weight: 600;
 		color: var(--color-text-primary, #131927);
-	}
-
-	.analytics-section__hint {
-		margin: 0;
-		font-size: 0.875rem;
-		color: var(--color-text-secondary, #4f545e);
 	}
 
 	.analytics-error {

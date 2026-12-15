@@ -2,42 +2,28 @@
 // (Firestore, via the backend) and site traffic (Vercel Web Analytics, proxied by the backend).
 import { gqlClient } from '$lib/graphqlClient';
 
-export type AnalyticsRange = '24h' | '7d' | '30d' | '90d' | '12mo' | 'all';
+export type AnalyticsRange = '24h' | '7d' | '30d';
 export type TrafficGranularity = 'hour' | 'day' | 'week' | 'month';
 
 export const ANALYTICS_RANGE_ITEMS: { value: AnalyticsRange; label: string }[] = [
 	{ value: '24h', label: 'Last 24 Hours' },
 	{ value: '7d', label: 'Last 7 Days' },
-	{ value: '30d', label: 'Last 30 Days' },
-	{ value: '90d', label: 'Last 3 Months' },
-	{ value: '12mo', label: 'Last 12 Months' },
-	{ value: 'all', label: 'All Time' }
+	{ value: '30d', label: 'Last 30 Days' }
 ];
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-const RANGE_MS: Record<Exclude<AnalyticsRange, 'all'>, number> = {
+const RANGE_MS: Record<AnalyticsRange, number> = {
 	'24h': DAY_MS,
 	'7d': 7 * DAY_MS,
-	'30d': 30 * DAY_MS,
-	'90d': 90 * DAY_MS,
-	'12mo': 365 * DAY_MS
+	'30d': 30 * DAY_MS
 };
-
-/**
- * Vercel needs a start date, so its "All Time" asks for a year; the backend trims that to
- * however far back the Vercel plan keeps data (31 days on Hobby).
- */
-const ALL_TIME_TRAFFIC_MS = RANGE_MS['12mo'];
 
 export const RANGE_GRANULARITY: Record<AnalyticsRange, TrafficGranularity> = {
 	'24h': 'hour',
 	'7d': 'day',
-	'30d': 'day',
-	'90d': 'day',
-	'12mo': 'month',
-	all: 'month'
+	'30d': 'day'
 };
 
 export type FarmContactClicks = { farmId: string; farmName: string; clicks: number };
@@ -52,12 +38,8 @@ export type SiteTraffic = {
 	/** Null when the previous period is older than Vercel keeps data for. */
 	previousVisitors: number | null;
 	previousPageViews: number | null;
-	/** Where the data actually starts (later than asked when the plan's retention cuts it). */
-	dataSince: string;
 	/** Bucket size the backend used for visitorsOverTime. */
 	granularity: TrafficGranularity;
-	/** Start date this page asked for, to tell whether retention cut the range. */
-	requestedFrom: string;
 	visitorsOverTime: TrafficPoint[];
 	topPages: TrafficCount[];
 	topRoutes: TrafficCount[];
@@ -100,7 +82,7 @@ const CONTACT_CLICK_SERIES_QUERY = `
 `;
 
 async function fetchClickSeries(
-	from: Date | null,
+	from: Date,
 	to: Date,
 	granularity: TrafficGranularity
 ): Promise<ContactClickPoint[]> {
@@ -108,7 +90,7 @@ async function fetchClickSeries(
 		CONTACT_CLICK_SERIES_QUERY,
 		// Group by the viewer's own calendar days, not UTC ones.
 		{
-			from: from?.toISOString() ?? null,
+			from: from.toISOString(),
 			to: to.toISOString(),
 			granularity,
 			timeZone: localTimeZone()
@@ -127,7 +109,6 @@ const SITE_TRAFFIC_QUERY = `
 			pageViews
 			previousVisitors
 			previousPageViews
-			dataSince
 			granularity
 			visitorsOverTime { date pageViews visitors }
 			topPages { ${COUNT_FIELDS} }
@@ -141,9 +122,9 @@ const SITE_TRAFFIC_QUERY = `
 	}
 `;
 
-async function fetchClicks(from: Date | null, to: Date): Promise<FarmContactClicks[]> {
+async function fetchClicks(from: Date, to: Date): Promise<FarmContactClicks[]> {
 	const data = await gqlClient<{ contactClicksByFarm: FarmContactClicks[] }>(CONTACT_CLICKS_QUERY, {
-		from: from?.toISOString() ?? null,
+		from: from.toISOString(),
 		to: to.toISOString()
 	});
 	return data.contactClicksByFarm;
@@ -154,20 +135,6 @@ const sumClicks = (rows: FarmContactClicks[]) => rows.reduce((sum, row) => sum +
 export async function getContactClicks(range: AnalyticsRange): Promise<ContactClicksSummary> {
 	const now = new Date();
 	const granularity = RANGE_GRANULARITY[range];
-	if (range === 'all') {
-		const [farms, series] = await Promise.all([
-			fetchClicks(null, now),
-			fetchClickSeries(null, now, granularity)
-		]);
-		return {
-			farms,
-			series,
-			totalClicks: sumClicks(farms),
-			previousTotalClicks: null,
-			previousFarmsContacted: null
-		};
-	}
-
 	const from = new Date(now.getTime() - RANGE_MS[range]);
 	const previousFrom = new Date(from.getTime() - RANGE_MS[range]);
 	const [farms, previous, series] = await Promise.all([
@@ -186,13 +153,13 @@ export async function getContactClicks(range: AnalyticsRange): Promise<ContactCl
 
 export async function getSiteTraffic(range: AnalyticsRange): Promise<SiteTraffic> {
 	const now = new Date();
-	const span = range === 'all' ? ALL_TIME_TRAFFIC_MS : RANGE_MS[range];
-	const requestedFrom = new Date(now.getTime() - span).toISOString();
-	const data = await gqlClient<{ siteTraffic: Omit<SiteTraffic, 'requestedFrom'> }>(
-		SITE_TRAFFIC_QUERY,
-		{ from: requestedFrom, to: now.toISOString(), granularity: RANGE_GRANULARITY[range] }
-	);
-	return { ...data.siteTraffic, requestedFrom };
+	const from = new Date(now.getTime() - RANGE_MS[range]).toISOString();
+	const data = await gqlClient<{ siteTraffic: SiteTraffic }>(SITE_TRAFFIC_QUERY, {
+		from,
+		to: now.toISOString(),
+		granularity: RANGE_GRANULARITY[range]
+	});
+	return data.siteTraffic;
 }
 
 // ---- Formatting -------------------------------------------------------------------------
