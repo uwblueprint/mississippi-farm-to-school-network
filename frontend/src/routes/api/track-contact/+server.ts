@@ -1,9 +1,7 @@
 import type { RequestHandler } from './$types';
 import { gqlRequest } from '$lib/server/graphql';
 
-// Contact-click tracking for the admin analytics page. The browser posts here (not to
-// Firestore or the backend directly) so the backend can stay the only writer and so a
-// per-visitor session cookie can be used to drop repeat clicks.
+// Proxies contact clicks to the backend and sets the session cookie used for de-duplication.
 
 const SESSION_COOKIE = 'mfsn_sid';
 const BACKEND_TIMEOUT_MS = 5_000;
@@ -28,7 +26,6 @@ export const POST: RequestHandler = async ({ request, cookies, fetch }) => {
 	let sessionId = cookies.get(SESSION_COOKIE);
 	if (!sessionId) {
 		sessionId = crypto.randomUUID();
-		// No maxAge: a browser-session cookie, which is the "session" the duplicate window uses.
 		cookies.set(SESSION_COOKIE, sessionId, { path: '/', httpOnly: true, sameSite: 'lax' });
 	}
 
@@ -40,7 +37,7 @@ export const POST: RequestHandler = async ({ request, cookies, fetch }) => {
 				fetch(input, { ...init, signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS) })
 		});
 	} catch (error) {
-		// Tracking is best-effort: log it, but never surface a failure to the visitor.
+		// Best-effort: never surface a failure to the visitor.
 		console.error('Failed to track contact click', error);
 	}
 

@@ -30,7 +30,7 @@
 	);
 
 	function toggleContact() {
-		// Count opens only, so closing the section isn't a second "contact".
+		// Count opens only.
 		if (!contactOpen) trackContactClick(farm.id);
 		contactOpen = !contactOpen;
 	}

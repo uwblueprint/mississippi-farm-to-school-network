@@ -2,9 +2,7 @@
 	export type Metric = {
 		key: string;
 		label: string;
-		/** Already formatted, e.g. "1,204". */
 		value: string;
-		/** Percent change vs the previous period; null hides the badge. */
 		change: number | null;
 	};
 </script>
@@ -14,9 +12,7 @@
 
 	interface Props {
 		metrics: Metric[];
-		/** Key of the metric shown in the chart. Omit for a card without a chart. */
 		selected?: string;
-		/** Metrics that can't be charted (e.g. no time series) aren't selectable. */
 		selectable?: (metric: Metric) => boolean;
 		label: string;
 		stale?: boolean;
@@ -64,7 +60,6 @@
 					{@render content()}
 				</button>
 			{:else}
-				<!-- A total with no chart of its own: plain text, not a disabled-looking button. -->
 				<div class="metric-card__tab">{@render content()}</div>
 			{/if}
 		{/each}

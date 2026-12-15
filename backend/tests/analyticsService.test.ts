@@ -68,7 +68,6 @@ describe('AnalyticsService contact clicks', () => {
     advance(1_000);
     expect(await service.trackContactClick('farm-a', SESSION_A)).toBe(false);
 
-    // A different farm, or a different session, still counts.
     expect(await service.trackContactClick('farm-b', SESSION_A)).toBe(true);
     expect(await service.trackContactClick('farm-a', SESSION_B)).toBe(true);
 
@@ -105,7 +104,6 @@ describe('AnalyticsService contact clicks', () => {
   });
 
   test('builds a zero-filled click series per day', async () => {
-    // Now is 2026-12-01T12:00Z.
     await service.trackContactClick('farm-a', SESSION_A);
     await service.trackContactClick('farm-b', SESSION_A);
     advance(2 * 24 * 60 * 60 * 1000);
@@ -124,7 +122,6 @@ describe('AnalyticsService contact clicks', () => {
       { date: '2026-12-03T00:00:00.000Z', clicks: 1 },
     ]);
 
-    // All time starts at the first click.
     const allTime = await service.getContactClickSeries(
       undefined,
       new Date(Date.now() + 1).toISOString(),
@@ -134,21 +131,18 @@ describe('AnalyticsService contact clicks', () => {
   });
 
   test("buckets days in the viewer's time zone", async () => {
-    // 2026-12-01T12:00Z is 7 AM Dec 1 in Toronto; 26 hours later is 9 AM Dec 2.
     await service.trackContactClick('farm-a', SESSION_A);
-    advance(10 * 60 * 60 * 1000); // 2026-12-01T22:00Z = 5 PM Dec 1 Toronto, 22:00 Dec 1 UTC
+    advance(10 * 60 * 60 * 1000);
     await service.trackContactClick('farm-b', SESSION_A);
-    advance(5 * 60 * 60 * 1000); // 2026-12-02T03:00Z = 10 PM Dec 1 Toronto, but Dec 2 in UTC
+    advance(5 * 60 * 60 * 1000); // 10 PM Dec 1 in Toronto, Dec 2 in UTC
     await service.trackContactClick('farm-a', SESSION_A);
 
     const to = new Date(Date.now() + 1).toISOString();
-    const from = '2026-12-01T05:00:00.000Z'; // midnight Dec 1 in Toronto
+    const from = '2026-12-01T05:00:00.000Z'; // midnight in Toronto
 
-    // In Toronto all three clicks are on Dec 1 (whose midnight is 05:00Z).
     expect(await service.getContactClickSeries(from, to, 'day', 'America/Toronto')).toEqual([
       { date: '2026-12-01T05:00:00.000Z', clicks: 3 },
     ]);
-    // In UTC the late one falls on Dec 2.
     expect(await service.getContactClickSeries(from, to, 'day', 'UTC')).toEqual([
       { date: '2026-12-01T00:00:00.000Z', clicks: 2 },
       { date: '2026-12-02T00:00:00.000Z', clicks: 1 },
@@ -249,7 +243,6 @@ describe('AnalyticsService site traffic', () => {
     const firstUrl = new URL(mockFetch.mock.calls[0][0]);
     expect(firstUrl.searchParams.get('teamId')).toBe('team_1');
     expect(mockFetch.mock.calls[0][1].headers.Authorization).toBe('Bearer token');
-    // The previous period is the 7 days right before the requested range.
     const previousCall = mockFetch.mock.calls
       .map(([url]) => new URL(url))
       .find(
@@ -286,10 +279,9 @@ describe('AnalyticsService site traffic', () => {
   test("stays inside the plan's retention and skips the previous period beyond it", async () => {
     process.env.VERCEL_ANALYTICS_TOKEN = 'token';
     process.env.VERCEL_PROJECT_ID = 'prj_1';
-    delete process.env.VERCEL_ANALYTICS_RETENTION_DAYS; // Hobby default: 31 days
+    delete process.env.VERCEL_ANALYTICS_RETENTION_DAYS;
     mockFetch.mockResolvedValue({ ok: true, json: async () => ({ data: { visitors: 1 } }) });
 
-    // Ask for 12 months by month.
     const traffic = await new AnalyticsService().getSiteTraffic(
       '2025-12-08T00:00:00Z',
       '2026-12-08T00:00:00Z',
@@ -301,7 +293,6 @@ describe('AnalyticsService site traffic', () => {
     for (const url of urls) {
       expect(Date.parse(url.searchParams.get('since')!)).toBeGreaterThanOrEqual(earliest);
     }
-    // Only the current period's count: the previous one would be outside retention.
     expect(urls.filter((u) => u.pathname.endsWith('/count'))).toHaveLength(1);
     expect(traffic.previousVisitors).toBeNull();
     expect(traffic.granularity).toBe('day');

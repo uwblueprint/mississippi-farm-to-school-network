@@ -17,9 +17,7 @@ export const Collections = {
   // a query that previously returned no results).
   farmUsdaIds: 'farm_usda_ids',
   formVersions: 'form_versions',
-  // One doc per counted click on a farm's "Contact Farm" button (admin analytics).
   contactClicks: 'contact_clicks',
-  // Last counted click per (visitor session, farm), used to drop repeat clicks.
   contactClickLocks: 'contact_click_locks',
 } as const;
 

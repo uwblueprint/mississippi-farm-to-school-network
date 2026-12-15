@@ -399,19 +399,12 @@ export type TrafficPointDTO = { date: string; pageViews: number; visitors: numbe
 export type TrafficGranularity = 'hour' | 'day' | 'week' | 'month';
 
 export type SiteTrafficDTO = {
-  /** False when the Vercel API credentials are not set on the backend. */
   configured: boolean;
   visitors: number;
   pageViews: number;
-  /**
-   * Totals for the equally long period just before the requested one; null when that
-   * period is older than Vercel keeps data for.
-   */
   previousVisitors: number | null;
   previousPageViews: number | null;
-  /** Where the data actually starts: later than requested when the plan's retention cuts it. */
   dataSince: string;
-  /** Bucket size of visitorsOverTime (finer than requested when the range was cut). */
   granularity: TrafficGranularity;
   visitorsOverTime: TrafficPointDTO[];
   topPages: TrafficCountDTO[];

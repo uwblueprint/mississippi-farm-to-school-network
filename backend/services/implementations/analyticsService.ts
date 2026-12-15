@@ -20,7 +20,6 @@ import logger from '@/utilities/logger';
 
 const Logger = logger(__filename);
 
-/** Repeat clicks on the same farm from the same session inside this window are not counted. */
 export const DUPLICATE_CLICK_WINDOW_MS = 2 * 60_000;
 
 const SESSION_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
@@ -28,7 +27,6 @@ const SESSION_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 type ContactClickDoc = {
   farmId: string;
   farmName: string;
-  /** ISO timestamp from the backend clock (the client never supplies it). */
   clickedAt: string;
 };
 
@@ -50,14 +48,12 @@ const num = (row: VercelRow, ...keys: string[]): number => {
   return 0;
 };
 
-// The aggregate endpoint's metric field names aren't in Vercel's docs; the count endpoint
-// documents `pageviews`/`visitors`, so prefer those and fall back to older names.
+// The aggregate endpoint's field names are undocumented; fall back to older names.
 const pageViewsOf = (row: VercelRow) => num(row, 'pageviews', 'pageViews', 'total', 'count');
 const visitorsOf = (row: VercelRow) => num(row, 'visitors', 'devices');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** How far back Vercel keeps analytics for this plan: 31 days on Hobby. Raise it after upgrading. */
 const retentionDays = (): number => {
   const days = Number(process.env.VERCEL_ANALYTICS_RETENTION_DAYS);
   return Number.isFinite(days) && days > 0 ? days : 31;
@@ -65,10 +61,6 @@ const retentionDays = (): number => {
 
 export const TRAFFIC_GRANULARITIES: TrafficGranularity[] = ['hour', 'day', 'week', 'month'];
 
-/**
- * Each top list on the dashboard and the Vercel dimension it breaks down by. UTM dimensions
- * are left out: Vercel only serves them on Enterprise or the Web Analytics Plus add-on.
- */
 const TOP_LIST_DIMENSIONS = [
   ['topPages', 'requestPath'],
   ['topRoutes', 'route'],
@@ -97,14 +89,9 @@ const emptyTraffic = (configured: boolean): SiteTrafficDTO => ({
   topOperatingSystems: [],
 });
 
-/** True for an IANA time zone luxon understands, e.g. "America/Toronto" or "UTC". */
 export const isValidTimeZone = (timeZone: string): boolean =>
   DateTime.now().setZone(timeZone).isValid;
 
-/**
- * Start of the hour/day/week (Monday)/month containing `date`, as the calendar runs in
- * `timeZone`, so "Dec 14" means Dec 14 where the admin viewing the chart is.
- */
 export function bucketStart(date: Date, granularity: TrafficGranularity, timeZone = 'UTC'): Date {
   return DateTime.fromJSDate(date, { zone: timeZone }).startOf(granularity).toJSDate();
 }
@@ -115,7 +102,6 @@ function nextBucket(date: Date, granularity: TrafficGranularity, timeZone: strin
     .toJSDate();
 }
 
-/** Caps the zero-filled series so a bad range can't produce a huge response. */
 const MAX_SERIES_POINTS = 400;
 
 class AnalyticsService implements IAnalyticsService {
@@ -133,7 +119,6 @@ class AnalyticsService implements IAnalyticsService {
     }
 
     const farmRef = getFirestore().collection(Collections.farms).doc(farmId);
-    // Hash so the lock id is fixed-length and doesn't expose the raw session id.
     const lockId = createHash('sha256').update(`${sessionId}:${farmId}`).digest('hex');
     const lockRef = this.locks().doc(lockId);
 
@@ -144,7 +129,6 @@ class AnalyticsService implements IAnalyticsService {
         const farm = farmSnap.data() as
           | { farm_name: string; status: FarmStatus; is_archived?: boolean }
           | undefined;
-        // Only farms visible on the public map can be contacted.
         if (!farmSnap.exists || !farm || farm.status !== FarmStatus.APPROVED || farm.is_archived) {
           throw new Error('Farm not found.');
         }
@@ -172,7 +156,6 @@ class AnalyticsService implements IAnalyticsService {
   }
 
   private async getClicks(from?: string, to?: string): Promise<ContactClickDoc[]> {
-    // clickedAt is an ISO string, so string comparison orders it correctly.
     let query = this.clicks() as Query;
     if (from) query = query.where('clickedAt', '>=', new Date(from).toISOString());
     if (to) query = query.where('clickedAt', '<', new Date(to).toISOString());
@@ -200,7 +183,6 @@ class AnalyticsService implements IAnalyticsService {
         counts.set(key, (counts.get(key) ?? 0) + 1);
       }
 
-      // Without a start date ("All Time"), the series begins at the first click.
       const firstClick = clicks.reduce<string | null>(
         (min, c) => (min === null || c.clickedAt < min ? c.clickedAt : min),
         null
@@ -208,7 +190,6 @@ class AnalyticsService implements IAnalyticsService {
       const start = from ?? firstClick;
       if (!start) return [];
 
-      // Zero-fill every bucket in the range so quiet periods show as 0, not as gaps.
       const series: ContactClickPointDTO[] = [];
       const end = new Date(to);
       for (
@@ -241,7 +222,6 @@ class AnalyticsService implements IAnalyticsService {
           continue;
         }
         entry.clicks += 1;
-        // Show the farm's most recent name if it was renamed between clicks.
         if (click.clickedAt > entry.lastClickedAt) {
           entry.farmName = click.farmName;
           entry.lastClickedAt = click.clickedAt;
@@ -272,17 +252,13 @@ class AnalyticsService implements IAnalyticsService {
     }
 
     const until = new Date(to);
-    // Vercel refuses any query reaching past the plan's retention (31 days on Hobby), so
-    // start no earlier than that. A minute's margin keeps us inside the window.
+    // Vercel rejects queries older than the plan's retention (31 days on Hobby).
     const earliest = new Date(Date.now() - retentionDays() * DAY_MS + 60_000);
     const requestedSince = new Date(from);
     const since = requestedSince < earliest ? earliest : requestedSince;
     const clamped = since > requestedSince;
-    // Monthly or weekly buckets over a clamped month would be one or two points.
     const bucket: TrafficGranularity =
       clamped && (granularity === 'month' || granularity === 'week') ? 'day' : granularity;
-    // The period just before this one, same length, for the "% vs previous" badges;
-    // skipped when it falls outside retention.
     const previousSince = new Date(since.getTime() - (until.getTime() - since.getTime()));
     const hasPrevious = previousSince >= earliest;
 
@@ -292,7 +268,6 @@ class AnalyticsService implements IAnalyticsService {
         since: start.toISOString(),
         until: end.toISOString(),
       });
-      // A team project needs the team: by id (team_...) or, more easily found, by its URL slug.
       if (process.env.VERCEL_TEAM_ID) result.set('teamId', process.env.VERCEL_TEAM_ID);
       else if (process.env.VERCEL_TEAM_SLUG) result.set('slug', process.env.VERCEL_TEAM_SLUG);
       return result;
@@ -320,20 +295,15 @@ class AnalyticsService implements IAnalyticsService {
       return Array.isArray(body.data) ? body.data : [];
     };
 
-    // A single breakdown failing (e.g. one Vercel gates behind a paid plan) leaves that
-    // list empty instead of failing the whole traffic section.
     const topList = async (dimension: string): Promise<TrafficCountDTO[]> => {
       try {
-        return (
-          (await aggregate(dimension))
-            // Vercel adds an "Others" row for everything past the limit; its dashboard hides it.
-            .filter((row) => row[dimension] !== 'Others')
-            .map((row) => ({
-              label: String(row[dimension] ?? '') || '(none)',
-              pageViews: pageViewsOf(row),
-              visitors: visitorsOf(row),
-            }))
-        );
+        return (await aggregate(dimension))
+          .filter((row) => row[dimension] !== 'Others')
+          .map((row) => ({
+            label: String(row[dimension] ?? '') || '(none)',
+            pageViews: pageViewsOf(row),
+            visitors: visitorsOf(row),
+          }));
       } catch (error: unknown) {
         Logger.error(`Failed to get ${dimension} breakdown. Reason = ${getErrorMessage(error)}`);
         return [];

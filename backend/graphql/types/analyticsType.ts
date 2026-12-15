@@ -2,14 +2,14 @@ import { gql } from 'apollo-server';
 
 const analyticsType = gql`
   type Query {
-    "Contact-button clicks per farm, most clicked first. Admin only."
+    "Contact clicks per farm, most clicked first. Admin only."
     contactClicksByFarm(from: String, to: String): [FarmContactClicksDTO!]!
-    "Contact-button clicks over time, zero-filled per bucket. Admin only."
+    "Contact clicks over time. Admin only."
     contactClickSeries(
       from: String
       to: String!
       granularity: TrafficGranularity!
-      "IANA time zone the buckets follow, e.g. America/Toronto. Defaults to UTC."
+      "IANA time zone for buckets. Defaults to UTC."
       timeZone: String
     ): [ContactClickPointDTO!]!
     "Site traffic from Vercel Web Analytics. Admin only."
@@ -17,7 +17,7 @@ const analyticsType = gql`
   }
 
   type Mutation {
-    "Public: records a click on a farm's Contact Farm button. Returns false for an ignored repeat."
+    "Records a Contact Farm click. Returns false for an ignored repeat."
     trackContactClick(farmId: ID!, sessionId: String!): Boolean!
   }
 

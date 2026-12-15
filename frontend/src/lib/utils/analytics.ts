@@ -1,5 +1,3 @@
-// Data access and formatting for the admin Analytics page: contact-button clicks
-// (Firestore, via the backend) and site traffic (Vercel Web Analytics, proxied by the backend).
 import { gqlClient } from '$lib/graphqlClient';
 
 export type AnalyticsRange = '24h' | '7d' | '30d';
@@ -35,10 +33,8 @@ export type SiteTraffic = {
 	configured: boolean;
 	visitors: number;
 	pageViews: number;
-	/** Null when the previous period is older than Vercel keeps data for. */
 	previousVisitors: number | null;
 	previousPageViews: number | null;
-	/** Bucket size the backend used for visitorsOverTime. */
 	granularity: TrafficGranularity;
 	visitorsOverTime: TrafficPoint[];
 	topPages: TrafficCount[];
@@ -56,7 +52,6 @@ export type ContactClicksSummary = {
 	farms: FarmContactClicks[];
 	series: ContactClickPoint[];
 	totalClicks: number;
-	/** Null for "All Time", which has no earlier period to compare against. */
 	previousTotalClicks: number | null;
 	previousFarmsContacted: number | null;
 };
@@ -88,7 +83,6 @@ async function fetchClickSeries(
 ): Promise<ContactClickPoint[]> {
 	const data = await gqlClient<{ contactClickSeries: ContactClickPoint[] }>(
 		CONTACT_CLICK_SERIES_QUERY,
-		// Group by the viewer's own calendar days, not UTC ones.
 		{
 			from: from.toISOString(),
 			to: to.toISOString(),
@@ -162,8 +156,6 @@ export async function getSiteTraffic(range: AnalyticsRange): Promise<SiteTraffic
 	return data.siteTraffic;
 }
 
-// ---- Formatting -------------------------------------------------------------------------
-
 const fullFormat = new Intl.NumberFormat('en-US');
 const compactFormat = new Intl.NumberFormat('en-US', {
 	notation: 'compact',
@@ -171,23 +163,16 @@ const compactFormat = new Intl.NumberFormat('en-US', {
 });
 
 export const formatCount = (n: number) => fullFormat.format(n);
-/** 5.4K-style numbers, as Vercel uses in its breakdown lists and axes. */
 export const formatCompact = (n: number) => compactFormat.format(n);
 
-/** Percent change vs the previous period, or null when there's nothing to compare to. */
 export function percentChange(current: number, previous: number | null): number | null {
 	if (previous === null || previous === 0) return null;
 	return Math.round(((current - previous) / previous) * 100);
 }
 
-/** The browser's IANA time zone, e.g. "America/Toronto". */
 export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-/**
- * Label for a chart bucket. Day/week/month labels use `timeZone`, the zone the buckets
- * were cut in: the viewer's own for contact clicks, UTC for Vercel (which only does UTC).
- * Hours are shown in local time either way.
- */
+// Day labels use the zone the buckets were cut in (UTC for Vercel, which only does UTC).
 export function formatBucket(
 	iso: string,
 	granularity: TrafficGranularity,
@@ -205,18 +190,15 @@ export function formatBucket(
 
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
-/** "US" -> "🇺🇸 United States". Falls back to the raw value for anything unexpected. */
 export function countryLabel(code: string): string {
 	if (!/^[A-Za-z]{2}$/.test(code)) return code;
 	const upper = code.toUpperCase();
 	const flag = String.fromCodePoint(...[...upper].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
-	let name = upper;
 	try {
-		name = regionNames.of(upper) ?? upper;
+		return `${flag} ${regionNames.of(upper) ?? upper}`;
 	} catch {
-		// keep the code
+		return `${flag} ${upper}`;
 	}
-	return `${flag} ${name}`;
 }
 
 export const capitalize = (value: string) =>

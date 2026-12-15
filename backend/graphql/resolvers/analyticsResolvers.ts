@@ -59,8 +59,6 @@ const analyticsResolvers = {
     },
   },
   Mutation: {
-    // Public on purpose: anonymous map visitors click the contact button. The service
-    // only counts approved, visible farms and drops repeat clicks per session.
     trackContactClick: async (
       _parent: undefined,
       { farmId, sessionId }: { farmId: string; sessionId: string }

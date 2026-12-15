@@ -12,10 +12,8 @@
 
 	interface Props {
 		points: SeriesPoint[];
-		/** Plural, lower-case unit for the tooltip and label, e.g. "visitors". */
 		unit: string;
 		granularity: TrafficGranularity;
-		/** Zone the buckets were cut in, for date labels. Omit for the viewer's own. */
 		timeZone?: string;
 		emptyMessage?: string;
 	}
@@ -28,8 +26,6 @@
 		emptyMessage = 'No data in this range.'
 	}: Props = $props();
 
-	// Validated with the dataviz palette checker (chroma, lightness, contrast on white);
-	// the brand's #587244 reads too gray for a data line.
 	const LINE_COLOR = '#4f8a2b';
 	const HEIGHT = 300;
 	const PAD = { top: 12, right: 12, bottom: 32, left: 44 };
@@ -42,8 +38,7 @@
 	const plotHeight = HEIGHT - PAD.top - PAD.bottom;
 	const values = $derived(points.map((p) => p.value));
 
-	// Four gridline steps, each a whole number: the values are counts, so an axis of
-	// 0.8 / 1.5 / 2.3 would be meaningless. Small maxes round up (3 -> 0,1,2,3,4).
+	// Four whole-number gridline steps, since values are counts.
 	function niceMax(value: number): number {
 		if (value <= 0) return 4;
 		const raw = value / 4;
@@ -61,8 +56,7 @@
 	const y = (v: number) => PAD.top + plotHeight - (v / yMax) * plotHeight;
 	const pt = (i: number) => `${x(i).toFixed(1)},${y(values[i]).toFixed(1)}`;
 
-	// The last bucket is the current, unfinished period (the range always ends "now"),
-	// so like Vercel it's drawn dashed rather than as a misleading drop.
+	// The last bucket is still in progress, so it's drawn dashed.
 	const solidCount = $derived(points.length > 2 ? points.length - 1 : points.length);
 	const solidPath = $derived(
 		values

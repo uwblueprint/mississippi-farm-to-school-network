@@ -37,8 +37,7 @@
 	const errorMessage = (error: unknown, fallback: string) =>
 		error instanceof Error ? error.message : fallback;
 
-	// The two sections load independently, so a slow or failing Vercel call never holds up
-	// the contact clicks. Previous results stay on screen (dimmed) while a new range loads.
+	// Load separately so a slow Vercel call never holds up the contact clicks.
 	let requestId = 0;
 	$effect(() => {
 		const current = range;

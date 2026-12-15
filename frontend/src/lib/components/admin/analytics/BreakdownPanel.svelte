@@ -8,7 +8,6 @@
 
 	interface Props {
 		tabs: BreakdownTab[];
-		/** Right-hand column header, e.g. "Visitors" or "Clicks". */
 		columnLabel: string;
 		emptyMessage?: string;
 		stale?: boolean;

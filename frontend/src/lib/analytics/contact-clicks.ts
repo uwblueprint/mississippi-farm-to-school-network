@@ -1,7 +1,5 @@
-// Fire-and-forget tracking for the map's "Contact Farm" button. Never throws, never
-// awaits: the contact action must not wait on (or fail because of) analytics.
+// Fire-and-forget: the contact action must never wait on or fail because of tracking.
 
-/** Matches the backend's duplicate window; skips requests it would ignore anyway. */
 const CLIENT_DUPLICATE_WINDOW_MS = 2 * 60_000;
 
 const lastSentAt = new Map<string, number>();
@@ -16,10 +14,9 @@ export function trackContactClick(farmId: string): void {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ farmId }),
-			// Lets the request finish if the click navigates away (e.g. a mailto: link).
 			keepalive: true
 		}).catch(() => {});
 	} catch {
-		// Ignore: tracking must never affect the page.
+		// Ignore.
 	}
 }

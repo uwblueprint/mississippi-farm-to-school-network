@@ -39,7 +39,7 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Contact-click analytics: written by the backend only, read by admins via GraphQL.
+    // Contact-click analytics: backend only.
     match /contact_clicks/{clickId} {
       allow read, write: if false;
     }

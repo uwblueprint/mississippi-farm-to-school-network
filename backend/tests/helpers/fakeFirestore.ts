@@ -1,7 +1,7 @@
 /**
  * Minimal in-memory stand-in for the Firestore Admin SDK, covering only what the
  * app's services use: collection/doc get-set-update-delete, single-field where
- * clauses ('==' and the range operators, compared with < / >), limit, batches, and runTransaction (including create-if-absent).
+ * clauses (== and range operators), limit, batches, and runTransaction (including create-if-absent).
  * Not a Firestore emulator — good enough for service-level unit tests.
  */
 
