@@ -206,6 +206,14 @@
 	outline-offset: 2px;
 }
 
+.request-card--static {
+	cursor: default;
+}
+
+.request-card--static:hover {
+	border-color: var(--color-neutral-300, #d3d5de);
+}
+
 .request-card__meta {
 	display: flex;
 	align-items: center;
@@ -334,6 +342,11 @@
 	color: #c07505;
 }
 
+.request-pill--archived {
+	background: #f5f6f8;
+	color: #61636d;
+}
+
 .request-pill--deleted,
 .request-pill--deletion-request {
 	background: #eceef2;
@@ -423,6 +436,21 @@
 .request-pill--mississippi-farm {
 	background: #e5edd9;
 	color: #3f5a2e;
+}
+
+.request-pill--pickup {
+	background: #fce7f3;
+	color: #be185d;
+}
+
+.request-pill--farm-stand {
+	background: #dcfce7;
+	color: #166534;
+}
+
+.request-pill--food-hub {
+	background: #f3f4f6;
+	color: #4b5563;
 }
 
 .request-pill--csa-farm {
@@ -997,7 +1025,8 @@
 }
 
 .review-application-card__approve,
-.review-application-card__changes {
+.review-application-card__changes,
+.review-application-card__danger {
 	flex: 1 1 0;
 	display: inline-flex;
 	align-items: center;
@@ -1016,7 +1045,8 @@
 }
 
 .review-application-card__approve:disabled,
-.review-application-card__changes:disabled {
+.review-application-card__changes:disabled,
+.review-application-card__danger:disabled {
 	opacity: 0.55;
 	cursor: not-allowed;
 }
@@ -1039,6 +1069,16 @@
 
 .review-application-card__changes:hover {
 	background: var(--mfsn-primary-tint, rgba(88, 114, 68, 0.08));
+}
+
+.review-application-card__danger {
+	border: none;
+	background: var(--mfsn-secondary-500, #d9544c);
+	color: #ffffff;
+}
+
+.review-application-card__danger:hover:not(:disabled) {
+	background: var(--mfsn-secondary-600, #b8443d);
 }
 
 .review-application-card__approve img,

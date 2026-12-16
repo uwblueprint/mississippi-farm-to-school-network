@@ -1,10 +1,10 @@
 import {
 	FARM_CHARACTERISTICS,
-	FARM_EXPERIENCES,
 	FARM_TO_SCHOOL_SALES,
 	FOOD_SAFETY_CERTIFICATIONS,
 	GROWING_PRACTICES
 } from '$lib/constants/farmOptions';
+import { FORM_VERSION_FIELDS } from '$lib/utils/form-answers';
 import { decodeCategoryDetails, expandProductCategories } from '$lib/utils/product-details';
 
 export const ADMIN_FARMS_PAGE_SIZE = 11;
@@ -12,11 +12,14 @@ export const ADMIN_FARMS_PAGE_SIZE = 11;
 /** Page size for fetching farms from the API (the resolver caps pageSize at 100). */
 export const ADMIN_FARMS_FETCH_PAGE_SIZE = 100;
 
-/** Named slots into `farmOptions` — keep in sync with those array orderings. */
-export const CSA_EXPERIENCE = FARM_EXPERIENCES[0];
+/** Farm experiences from before Location Type; older farms still store them. */
+const CSA_EXPERIENCE = 'CSA (Community Supported Agriculture) Available';
+const FARM_STAND = 'Farm Stand On-Site';
+const CSA_LOCATION = 'CSA Farms';
+
+/** Named slots into `farmOptions` — keep in sync with that array's ordering. */
 export const [INTEREST_K12, INTEREST_ECE, ONLINE_SALES_OPTION, DELIVERY_OPTION] =
 	FARM_TO_SCHOOL_SALES;
-const FARM_STAND = FARM_EXPERIENCES[2];
 
 export const YES_NO_OPTIONS = ['Yes', 'No'] as const;
 
@@ -147,6 +150,9 @@ export const FARM_DETAILS_QUERY = `
 			carousel_photos
 			status
 			was_previously_rejected
+			answers
+			formVersion {${FORM_VERSION_FIELDS}
+			}
 			createdAt
 			updatedAt
 			owner {
@@ -207,6 +213,12 @@ export const FILTER_LABELS: Record<FilterableColumn, string> = {
 
 export function hasOption(list: string[] | null | undefined, value: string): boolean {
 	return (list ?? []).includes(value);
+}
+
+export function offersCsa(farm: Pick<AdminFarmRow, 'farm_experiences' | 'location_type'>): boolean {
+	return (
+		hasOption(farm.location_type, CSA_LOCATION) || hasOption(farm.farm_experiences, CSA_EXPERIENCE)
+	);
 }
 
 export function yesNoLabel(value: boolean): 'Yes' | 'No' {
@@ -372,7 +384,7 @@ export function farmMatchesFilters(farm: AdminFarmRow, filters: FarmColumnFilter
 	if (!matchesMultiFilter(filters.food_safety_certifications, farm.food_safety_certifications)) {
 		return false;
 	}
-	if (!matchesYesNoFilter(filters.csa_boxes, hasOption(farm.farm_experiences, CSA_EXPERIENCE))) {
+	if (!matchesYesNoFilter(filters.csa_boxes, offersCsa(farm))) {
 		return false;
 	}
 	if (

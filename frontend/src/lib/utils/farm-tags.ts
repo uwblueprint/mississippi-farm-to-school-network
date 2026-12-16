@@ -116,6 +116,11 @@ export function getFarmProducts(
 	const iconFor = (otherIcon: string) => (section: string) =>
 		section === 'Other' ? otherIcon : (PRODUCT_ICONS[section] ?? otherIcon);
 	const seasonal = expandProductCategories(farm.seasonal_products);
+	const hasProduce = seasonal.some((section) => PRODUCE_CATEGORIES.has(section));
+	// Older farms had one notes field for all seasonal products, so a farm with
+	// only dairy or eggs has its notes there.
+	const dairyEggsDetail =
+		farm.dairy_eggs_detail || (hasProduce ? null : farm.seasonal_products_detail);
 	return [
 		...productRows(
 			seasonal.filter((section) => PRODUCE_CATEGORIES.has(section)),
@@ -124,7 +129,7 @@ export function getFarmProducts(
 		),
 		...productRows(
 			seasonal.filter((section) => DAIRY_EGG_CATEGORIES.has(section)),
-			farm.dairy_eggs_detail,
+			dairyEggsDetail,
 			iconFor(PRODUCT_ICONS.Dairy)
 		),
 		...productRows(farm.meat_products, farm.meat_products_detail, iconFor(PRODUCT_ICONS.Beef)),

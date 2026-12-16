@@ -1,6 +1,5 @@
 import { getFarmTags } from '$lib/utils/farm-tags';
 import {
-	CSA_EXPERIENCE,
 	DELIVERY_OPTION,
 	FILTER_LABELS,
 	ONLINE_SALES_OPTION,
@@ -9,6 +8,7 @@ import {
 	formatProductLines,
 	hasOption,
 	joinList,
+	offersCsa,
 	plain,
 	productLines,
 	seasonalProductLines,
@@ -179,7 +179,7 @@ export const FARM_TABLE_COLUMNS: FarmTableColumn[] = [
 		label: FILTER_LABELS.csa_boxes,
 		width: '11rem',
 		filter: 'csa_boxes',
-		text: (farm) => yesNoLabel(hasOption(farm.farm_experiences, CSA_EXPERIENCE))
+		text: (farm) => yesNoLabel(offersCsa(farm))
 	},
 	{
 		key: 'farmers_markets',
