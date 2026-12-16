@@ -121,15 +121,6 @@ export const ARCHIVE_FARM_MUTATION = `
 	}
 `;
 
-export const DELETE_FARM_MUTATION = `
-	mutation DeleteFarm($id: ID!) {
-		deleteFarm(id: $id) {
-			id
-			status
-		}
-	}
-`;
-
 export const UNARCHIVE_FARM_MUTATION = `
 	mutation UnarchiveFarm($id: ID!) {
 		unarchiveFarm(id: $id) {

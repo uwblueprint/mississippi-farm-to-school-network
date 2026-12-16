@@ -625,10 +625,6 @@
 	cursor: not-allowed;
 }
 
-.farm-request-modal__menu-item--danger {
-	color: var(--mfsn-secondary-500, #c0392b);
-}
-
 .farm-request-modal__columns {
 	display: flex;
 	align-items: stretch;
