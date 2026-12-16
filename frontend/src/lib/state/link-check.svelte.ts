@@ -1,6 +1,7 @@
 import { gqlClient } from '$lib/graphqlClient';
 
-export type LinkStatus = 'checking' | 'ok' | 'failed';
+/** 'unchecked': we couldn't ask the backend, so we know nothing about the link. */
+export type LinkStatus = 'checking' | 'ok' | 'failed' | 'unchecked';
 
 const CHECK_URL = `
 	query CheckUrl($url: String!) {
@@ -24,15 +25,20 @@ export class LinkChecks {
 
 	async check(id: string, value: string): Promise<void> {
 		const url = value.trim();
-		if (!url || this.#checks[id]?.value === url) return;
+		// Only skip a link that is being checked or loads. Others are checked again, in case
+		// the site or our connection was briefly down.
+		const previous = this.#checks[id];
+		const settled = previous?.status === 'checking' || previous?.status === 'ok';
+		if (!url || (previous?.value === url && settled)) return;
 		this.#checks[id] = { value: url, status: 'checking' };
 		let status: LinkStatus;
 		try {
 			const data = await gqlClient<{ checkUrl: boolean }>(CHECK_URL, { url });
 			status = data.checkUrl ? 'ok' : 'failed';
 		} catch {
-			// e.g. a private address the backend won't check: still worth a warning.
-			status = 'failed';
+			// We couldn't ask (offline, too many checks, signed out): that says nothing about
+			// the link, so say so instead of warning about it.
+			status = 'unchecked';
 		}
 		// Ignore the answer if the link was changed and checked again meanwhile.
 		if (this.#checks[id]?.value === url) this.#checks[id] = { value: url, status };

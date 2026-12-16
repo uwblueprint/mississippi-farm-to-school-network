@@ -6,7 +6,8 @@
 	const MESSAGES: Record<LinkStatus, string> = {
 		checking: 'Checking link...',
 		ok: 'Link works',
-		failed: "We couldn't open this link, please double-check it"
+		failed: "We couldn't open this link, please double-check it",
+		unchecked: "Couldn't check this link right now, try again later"
 	};
 </script>
 
@@ -25,7 +26,8 @@
 		display: none;
 	}
 
-	.link-check--checking {
+	.link-check--checking,
+	.link-check--unchecked {
 		color: var(--color-text-secondary);
 	}
 
