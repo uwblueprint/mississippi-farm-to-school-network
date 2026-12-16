@@ -18,13 +18,13 @@
 </p>
 
 <style>
+	/* The line's height is always reserved: if it appeared when the field lost focus, the
+	   form would shift under a click on the control below and the click could miss. */
 	.link-check {
 		margin: 6px 0 0;
+		min-height: 1.4em;
 		font-size: 12px;
-	}
-
-	.link-check--none {
-		display: none;
+		line-height: 1.4;
 	}
 
 	.link-check--checking,
