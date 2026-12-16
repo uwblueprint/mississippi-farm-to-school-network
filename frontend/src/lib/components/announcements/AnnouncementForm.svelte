@@ -810,6 +810,14 @@
 		z-index: 40;
 		padding: 1.5rem;
 		background: var(--color-neutral-0);
+		/* Moves with the sidebar as it opens and closes. */
+		transition: left 200ms ease;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.form-action-bar {
+			transition: none;
+		}
 	}
 
 	.form-action-bar-inner {

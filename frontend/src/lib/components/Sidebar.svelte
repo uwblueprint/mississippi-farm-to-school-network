@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fade } from 'svelte/transition';
 	import { page } from '$app/state';
 	import mfsnLogo from '$lib/assets/mfsnLogo.png';
 	import NavIcon from '$lib/components/NavIcon.svelte';
@@ -22,6 +24,8 @@
 	let { items, profileName, profileRole, profileHref, avatarUrl }: Props = $props();
 
 	const NAV_ID = 'sidebar-nav';
+	// Only plays on open and close, not when the page loads.
+	const contentFade = $derived({ duration: prefersReducedMotion.current ? 0 : 200 });
 	const toggleLabel = $derived(sidebar.collapsed ? 'Expand menu' : 'Collapse menu');
 </script>
 
@@ -57,9 +61,13 @@
 					rel={item.external ? 'noopener noreferrer' : undefined}
 				>
 					{#if sidebar.collapsed}
-						<NavIcon name={item.icon} />
+						<span class="sidebar__icon" in:fade={contentFade}>
+							<NavIcon name={item.icon} />
+						</span>
+						<span class="sidebar__label">{item.label}</span>
+					{:else}
+						<span in:fade={contentFade}>{item.label}</span>
 					{/if}
-					<span class="sidebar__label">{item.label}</span>
 				</a>
 			{/each}
 		</nav>
@@ -95,10 +103,24 @@
 		box-sizing: border-box;
 		border-right: 2px solid var(--color-neutral-200, #f5f6f8);
 		background: var(--color-neutral-0, #ffffff);
+		transition:
+			width 200ms ease,
+			padding 200ms ease;
+	}
+
+	/* Hides the labels' ends while the sidebar is still opening. */
+	.sidebar:not(.sidebar--collapsed) {
+		overflow-x: clip;
 	}
 
 	.sidebar--collapsed {
 		padding-inline: 1rem;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.sidebar {
+			transition: none;
+		}
 	}
 
 	/* groups anchored to the top and bottom (justify-content: space-between) */
@@ -115,6 +137,12 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
+	}
+
+	/* The collapsed inner width, so the icons stay put while the sidebar closes. */
+	.sidebar--collapsed .sidebar__header,
+	.sidebar--collapsed .sidebar__nav {
+		width: calc(3rem - 2px);
 	}
 
 	.sidebar--collapsed .sidebar__header {
@@ -154,10 +182,12 @@
 		border-top: 1.5px solid var(--color-neutral-200, #f5f6f8);
 	}
 
+	/* The open inner width, so long labels don't rewrap while the sidebar opens. */
 	.sidebar__nav {
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
+		width: calc(13rem - 2px);
 	}
 
 	.sidebar__link {
@@ -209,6 +239,10 @@
 	.sidebar--collapsed .sidebar__link[aria-current='page'] {
 		background: var(--mfsn-primary-tint, rgba(88, 114, 68, 0.08));
 		color: var(--mfsn-primary, #587244);
+	}
+
+	.sidebar__icon {
+		display: flex;
 	}
 
 	/* Collapsed, the label becomes a tooltip. Opacity (not display) keeps it as the

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fade } from 'svelte/transition';
 	import { goto } from '$app/navigation';
 	import { logout } from '$lib/auth';
 	import { clearProfile } from '$lib/state/profile.svelte';
@@ -84,7 +86,10 @@
 			</span>
 		{/if}
 		{#if !compact}
-			<span class="profile-menu__text">
+			<span
+				class="profile-menu__text"
+				in:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}
+			>
 				<span class="profile-menu__name">{name}</span>
 				<span class="profile-menu__role">{role}</span>
 			</span>
@@ -187,8 +192,9 @@
 		box-shadow: 0 8px 24px rgba(19, 25, 39, 0.12);
 	}
 
+	/* Centers the avatar in the collapsed sidebar without moving it while that closes. */
 	.profile-menu--compact .profile-menu__trigger {
-		justify-content: center;
+		padding-inline: 9px 3px;
 	}
 
 	/* Wider than the collapsed sidebar, so it opens over the page. */
