@@ -2,7 +2,7 @@ import { MEAT_PRODUCTS, OTHER_PRODUCTS, SEASONAL_PRODUCTS } from '$lib/constants
 import { INTEREST_ECE, INTEREST_K12 } from '$lib/utils/admin-farms';
 import type { GeolocationStatus } from '$lib/state/geolocation.svelte';
 import { distanceInMiles } from '$lib/utils/distance';
-import { getFarmProducts, getFarmTags } from '$lib/utils/farm-tags';
+import { getFarmProducts, getLocationLabels } from '$lib/utils/farm-tags';
 import type { FarmLocation, FarmTag, PublicMapFarm } from '$lib/types/farm';
 
 export type FarmFilters = {
@@ -120,7 +120,7 @@ export function filterFarms(
 		}
 
 		return (
-			matchesAny(filters.locationTypes, getFarmTags(farm)) &&
+			matchesAny(filters.locationTypes, getLocationLabels(farm)) &&
 			matchesAny(
 				filters.products,
 				getFarmProducts(farm).map((row) => row.section)
