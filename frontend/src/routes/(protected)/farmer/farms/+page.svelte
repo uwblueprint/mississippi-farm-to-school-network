@@ -310,13 +310,15 @@
 
 	.farm-grid {
 		display: grid;
-		/* 1fr max (not a fixed 486px) lets the grid form an extra column and gently
-		   shrink the cards to share the row; each card's own max-width: 486px caps it. */
+		/* Columns share the full row, so the outer cards line up with the heading and
+		   the "Add farm" button. */
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-		/* inter-card gap scales in step with the side padding: 92px at the Figma
-		   width, easing to 24px on small screens (6.8cqi ≈ 92px when main ≈ 1350px). */
-		gap: clamp(24px, 6.8cqi, 92px);
-		align-items: start; /* don't stretch shorter cards to match a taller one */
+		gap: 24px;
+	}
+
+	/* Fill the column instead of stopping at the card's own max width. */
+	.farm-grid :global(.farm-card) {
+		max-width: none;
 	}
 
 	/* Phones: 16px gutters, heading + "Add farm" stay on one row, cards stack
@@ -343,10 +345,6 @@
 
 		.farm-grid {
 			gap: 16px;
-		}
-
-		.farm-grid :global(.farm-card) {
-			max-width: none;
 		}
 	}
 </style>
