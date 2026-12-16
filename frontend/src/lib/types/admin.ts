@@ -77,7 +77,7 @@ export type RemovedFarmDto = PendingFarmDto & {
 };
 
 /**
- * A farm shown on the Deleted & Archived page. A farm that is both deleted and archived
+ * A farm shown on the Archived & Changes Requested page. A farm that is both deleted and archived
  * counts as DELETED; CHANGES_REQUESTED is a rejected farm awaiting resubmission.
  */
 export type RemovedFarm = {

@@ -2,7 +2,13 @@
 	import { onMount } from 'svelte';
 	import { gqlClient } from '$lib/graphqlClient';
 	import { showToast } from '$lib/state/toast.svelte';
-	import type { FormQuestion, FormQuestionType, FormSection, FormVersion } from '$lib/types/form';
+	import type {
+		FormQuestion,
+		FormQuestionType,
+		FormSection,
+		FormVersion,
+		LockedFormField
+	} from '$lib/types/form';
 	import {
 		FORM_VERSION_FIELDS,
 		PUBLISHED_FORM_QUERY,
@@ -28,15 +34,49 @@
 		CHECKBOX: 'Checkboxes'
 	};
 
+	// Every farm needs these (its name, map pin and approval emails). Matches ESSENTIAL_FIELDS
+	// in backend/constants/defaultForm.ts.
+	const ESSENTIAL_FIELDS: LockedFormField[] = ['FARM_NAME', 'FARM_ADDRESS', 'PRIMARY_EMAIL'];
+
+	/** Built-in questions that can be removed, so they can also be added back. */
+	const REMOVABLE_FIELDS: {
+		lockedField: LockedFormField;
+		label: string;
+		placeholder: string | null;
+		section: string;
+	}[] = [
+		{
+			lockedField: 'USDA_FARM_ID',
+			label: 'Farm Number',
+			placeholder: 'e.g. 32486126374',
+			section: 'farm_basics'
+		},
+		{
+			lockedField: 'COUNTY',
+			label: 'County',
+			placeholder: 'Start typing your county',
+			section: 'farm_basics'
+		},
+		{
+			lockedField: 'PRIMARY_PHONE',
+			label: 'Phone Number',
+			placeholder: '10 digit number',
+			section: 'primary_contact'
+		},
+		{ lockedField: 'PHOTOS', label: 'Photos', placeholder: null, section: 'photos' }
+	];
+
 	let published = $state<FormVersion | null>(null);
 	let sections = $state<FormSection[]>([]);
 	let error = $state<string | null>(null);
 	let saving = $state(false);
 	let selectedId = $state<string | null>(null);
 
-	// Questions already published keep their type: farms have answered them as that type.
 	const publishedIds = $derived(new Set(published ? allQuestions(published).map((q) => q.id) : []));
 	const questions = $derived(sections.flatMap((section) => section.questions));
+	const removedFields = $derived(
+		REMOVABLE_FIELDS.filter((f) => !questions.some((q) => q.lockedField === f.lockedField))
+	);
 	const selected = $derived(questions.find((question) => question.id === selectedId) ?? null);
 	// Compared in the order the page shows: a version saved before Photos was kept last
 	// isn't an unsaved edit just because it's displayed with Photos last.
@@ -89,7 +129,7 @@
 				q.showIf?.questionId === questionId &&
 				(optionId === undefined || q.showIf.optionIds.includes(optionId))
 		);
-		if (dependent) error = `Can't remove it: it decides whether “${dependent.label}” is shown.`;
+		if (dependent) error = `Can't change this: it decides whether “${dependent.label}” is shown.`;
 		return Boolean(dependent);
 	}
 
@@ -110,18 +150,57 @@
 		selectedId = id;
 	}
 
+	function addBack({
+		lockedField,
+		label,
+		placeholder,
+		section: sectionId
+	}: (typeof REMOVABLE_FIELDS)[number]) {
+		const id = lockedField.toLowerCase();
+		const isPhotos = lockedField === 'PHOTOS';
+		const question: FormQuestion = {
+			id,
+			type: 'LOCKED',
+			label,
+			required: !isPhotos,
+			placeholder,
+			helpText: isPhotos ? 'Optional: Upload up to 10 photos of your farm.' : null,
+			options: [],
+			exclusiveOptionId: null,
+			showIf: null,
+			lockedField
+		};
+		const section = sections.find((s) => s.id === sectionId);
+		if (section) section.questions.push(question);
+		else if (isPhotos)
+			sections.push({ id: sectionId, title: 'Optional: Photos', questions: [question] });
+		else sections[0].questions.push(question);
+		sections = photosLast(sections);
+		selectedId = id;
+	}
+
 	function removeQuestion(question: FormQuestion) {
 		error = null;
 		if (usedByCondition(question.id)) return;
 		for (const section of sections) {
 			section.questions = section.questions.filter((q) => q.id !== question.id);
 		}
+		if (question.lockedField === 'PHOTOS') {
+			sections = sections.filter((section) => section.questions.length > 0);
+		}
 		selectedId = null;
 	}
 
 	const defaultPlaceholders: string[] = Object.values(DEFAULT_PLACEHOLDERS);
 
-	function changeType(question: FormQuestion, type: FormQuestionType) {
+	function changeType(question: FormQuestion, select: HTMLSelectElement) {
+		const type = select.value as FormQuestionType;
+		error = null;
+		// Its choices go away, so nothing may depend on them.
+		if (question.type === 'CHECKBOX' && usedByCondition(question.id)) {
+			select.value = question.type;
+			return;
+		}
 		question.type = type;
 		// Swap in the new type's example text, unless the admin wrote their own.
 		if (!question.placeholder || defaultPlaceholders.includes(question.placeholder)) {
@@ -162,7 +241,6 @@
 
 		<p class="form-admin__hint">
 			Saving publishes a new version for new farms. Farms already submitted keep their questions.
-			Locked rows power the map, farm list and admin table, so they can't be changed.
 		</p>
 
 		{#if error}
@@ -188,7 +266,7 @@
 									<span>{question.label}</span>
 									<span class="tag">
 										{question.type === 'LOCKED'
-											? 'Locked'
+											? `Built-in${question.required ? ' · Required' : ''}`
 											: `${TYPE_LABELS[question.type]}${question.required ? ' · Required' : ''}`}
 									</span>
 								</button>
@@ -201,36 +279,53 @@
 							{/if}
 						</section>
 					{/each}
+					{#if removedFields.length > 0}
+						<section class="form-section">
+							<h2 class="form-section__title">Removed built-in questions</h2>
+							{#each removedFields as field (field.lockedField)}
+								<button class="link-btn" type="button" onclick={() => addBack(field)}>
+									+ Add back {field.label}
+								</button>
+							{/each}
+						</section>
+					{/if}
 				</div>
 
 				<aside class="form-admin__editor" aria-label="Question editor">
 					{#if !selected}
 						<p class="form-admin__hint">Select a question to edit it.</p>
-					{:else if selected.type === 'LOCKED'}
-						<h2 class="form-section__title">{selected.label}</h2>
-						<p class="form-admin__hint">This question is always on the form and can't be edited.</p>
 					{:else}
 						{@const question = selected}
+						{@const builtIn = question.type === 'LOCKED'}
+						{@const essential =
+							question.lockedField !== null && ESSENTIAL_FIELDS.includes(question.lockedField)}
 						<label class="editor__field">
 							<span>Question</span>
 							<input class="editor__input" bind:value={question.label} />
 						</label>
 
-						<label class="editor__field">
-							<span>Answer type</span>
-							<select
-								class="editor__input"
-								value={question.type}
-								disabled={publishedIds.has(question.id)}
-								onchange={(e) => changeType(question, e.currentTarget.value as FormQuestionType)}
-							>
-								{#each Object.entries(TYPE_LABELS) as [type, label] (type)}
-									<option value={type}>{label}</option>
-								{/each}
-							</select>
-						</label>
+						{#if !builtIn}
+							<label class="editor__field">
+								<span>Answer type</span>
+								<select
+									class="editor__input"
+									value={question.type}
+									onchange={(e) => changeType(question, e.currentTarget)}
+								>
+									{#each Object.entries(TYPE_LABELS) as [type, label] (type)}
+										<option value={type}>{label}</option>
+									{/each}
+								</select>
+								{#if publishedIds.has(question.id)}
+									<small class="form-admin__hint">
+										Farms already submitted keep the old type. If the map filters by this question,
+										new farms may stop matching its filter.
+									</small>
+								{/if}
+							</label>
+						{/if}
 
-						{#if question.type !== 'CHECKBOX'}
+						{#if question.type !== 'CHECKBOX' && question.lockedField !== 'PHOTOS'}
 							<label class="editor__field">
 								<span>Example text</span>
 								<input
@@ -246,10 +341,27 @@
 							</label>
 						{/if}
 
-						<label class="editor__check">
-							<input type="checkbox" bind:checked={question.required} />
-							Required
+						<label class="editor__field">
+							<span>Help text</span>
+							<textarea
+								class="editor__input"
+								rows="3"
+								value={question.helpText ?? ''}
+								oninput={(e) => (question.helpText = e.currentTarget.value || null)}
+							></textarea>
 						</label>
+
+						{#if essential}
+							<p class="form-admin__hint">
+								Every farm needs this for its name, map pin or approval emails, so it stays on the
+								form and required.
+							</p>
+						{:else if question.lockedField !== 'PHOTOS'}
+							<label class="editor__check">
+								<input type="checkbox" bind:checked={question.required} />
+								Required
+							</label>
+						{/if}
 
 						{#if question.type === 'CHECKBOX'}
 							<fieldset class="editor__field">
@@ -276,13 +388,15 @@
 							</fieldset>
 						{/if}
 
-						<button
-							class="link-btn link-btn--danger"
-							type="button"
-							onclick={() => removeQuestion(question)}
-						>
-							Remove question
-						</button>
+						{#if !essential}
+							<button
+								class="link-btn link-btn--danger"
+								type="button"
+								onclick={() => removeQuestion(question)}
+							>
+								Remove question
+							</button>
+						{/if}
 					{/if}
 				</aside>
 			</div>

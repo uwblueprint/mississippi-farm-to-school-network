@@ -1,7 +1,7 @@
 <script lang="ts">
 	import logo from '$lib/assets/mfsnLogo.png';
 	import MobileNavMenu from '$lib/components/MobileNavMenu.svelte';
-	import { FARMER_NAV_ITEMS } from '$lib/components/Sidebar.svelte';
+	import { FARMER_NAV_ITEMS } from '$lib/constants/nav';
 
 	/** Farmer portal's phone top bar + dropdown menu (hidden at 768px and up). */
 	interface Props {
@@ -16,7 +16,7 @@
 <MobileNavMenu
 	items={FARMER_NAV_ITEMS}
 	logoSrc={logo}
-	homeHref="/farmer/farms"
+	homeHref="/farms"
 	{profileName}
 	{profileRole}
 	profileHref="/farmer/settings"

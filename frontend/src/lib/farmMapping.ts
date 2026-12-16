@@ -40,6 +40,8 @@ export interface FarmDTO {
  * fields are optional server-side; fields not listed here are never touched.
  */
 export interface UpdateFarmInput {
+	/** Only sent by admins; farmers can't change their farm number. */
+	usda_farm_id?: string;
 	farm_name: string;
 	farm_address: string;
 	county: string;
@@ -98,8 +100,13 @@ export function farmToFormModel(farm: FarmDTO): FarmFormModel {
 }
 
 /** Build the UpdateFarmInput from the form model and the (already cleaned) answers. Pure. */
-export function formModelToUpdateInput(m: FarmFormModel, answers: FormAnswers): UpdateFarmInput {
+export function formModelToUpdateInput(
+	m: FarmFormModel,
+	answers: FormAnswers,
+	isAdmin = false
+): UpdateFarmInput {
 	return {
+		...(isAdmin ? { usda_farm_id: m.readableId.trim() } : {}),
 		farm_name: m.name,
 		farm_address: m.address,
 		county: m.county.trim(),

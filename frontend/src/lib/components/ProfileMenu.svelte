@@ -12,9 +12,11 @@
 		profileHref: string;
 		/** Headshot URL; omitted -> initial-letter avatar. */
 		avatarUrl?: string;
+		/** Shows only the avatar (collapsed sidebar). */
+		compact?: boolean;
 	}
 
-	let { name, role, profileHref, avatarUrl }: Props = $props();
+	let { name, role, profileHref, avatarUrl, compact = false }: Props = $props();
 
 	let open = $state(false);
 	let loggingOut = $state(false);
@@ -47,7 +49,7 @@
 
 <svelte:window onclick={handleWindowClick} onkeydown={handleKeydown} />
 
-<div class="profile-menu" bind:this={root}>
+<div class="profile-menu" class:profile-menu--compact={compact} bind:this={root}>
 	{#if open}
 		<div class="profile-menu__popover" role="menu" aria-label="Account">
 			<a href={profileHref} class="profile-menu__item" role="menuitem" onclick={close}>
@@ -70,6 +72,8 @@
 		class="profile-menu__trigger"
 		aria-haspopup="menu"
 		aria-expanded={open}
+		aria-label={compact ? `Account menu for ${name}` : undefined}
+		title={compact ? name : undefined}
 		onclick={() => (open = !open)}
 	>
 		{#if avatarUrl}
@@ -79,10 +83,12 @@
 				{name.charAt(0).toUpperCase()}
 			</span>
 		{/if}
-		<span class="profile-menu__text">
-			<span class="profile-menu__name">{name}</span>
-			<span class="profile-menu__role">{role}</span>
-		</span>
+		{#if !compact}
+			<span class="profile-menu__text">
+				<span class="profile-menu__name">{name}</span>
+				<span class="profile-menu__role">{role}</span>
+			</span>
+		{/if}
 	</button>
 </div>
 
@@ -179,6 +185,16 @@
 		border-radius: 8px;
 		background: #fff;
 		box-shadow: 0 8px 24px rgba(19, 25, 39, 0.12);
+	}
+
+	.profile-menu--compact .profile-menu__trigger {
+		justify-content: center;
+	}
+
+	/* Wider than the collapsed sidebar, so it opens over the page. */
+	.profile-menu--compact .profile-menu__popover {
+		right: auto;
+		width: 11rem;
 	}
 
 	.profile-menu__item {

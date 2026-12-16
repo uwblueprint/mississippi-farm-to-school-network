@@ -366,8 +366,10 @@
 				aria-hidden="true"
 			/>
 			<span class="farm-detail-panel__street">{farm.farm_address}</span>
-			<span class="farm-detail-panel__county-sep" aria-hidden="true">•</span>
-			<span class="farm-detail-panel__county">{farm.county}</span>
+			{#if farm.county}
+				<span class="farm-detail-panel__county-sep" aria-hidden="true">•</span>
+				<span class="farm-detail-panel__county">{farm.county}</span>
+			{/if}
 		</div>
 
 		<div class="farm-detail-panel__contact">
@@ -404,17 +406,19 @@
 						/>
 						<a href="mailto:{farm.primary_email}">{farm.primary_email}</a>
 					</div>
-					<div class="farm-detail-panel__contact-item">
-						<img
-							class="farm-detail-panel__contact-icon"
-							width="24"
-							height="24"
-							src="/images/map/socialIcons/phoneIcon.svg"
-							alt=""
-							aria-hidden="true"
-						/>
-						<a href="tel:{farm.primary_phone}">{farm.primary_phone}</a>
-					</div>
+					{#if farm.primary_phone}
+						<div class="farm-detail-panel__contact-item">
+							<img
+								class="farm-detail-panel__contact-icon"
+								width="24"
+								height="24"
+								src="/images/map/socialIcons/phoneIcon.svg"
+								alt=""
+								aria-hidden="true"
+							/>
+							<a href="tel:{farm.primary_phone}">{farm.primary_phone}</a>
+						</div>
+					{/if}
 					{#if websiteHref && websiteLabel}
 						<div class="farm-detail-panel__contact-item">
 							<img

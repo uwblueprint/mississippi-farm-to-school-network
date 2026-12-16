@@ -117,7 +117,7 @@
 		<FarmMapTopBar />
 		<div class="farm-map-mobile__search-card">
 			<div class="farm-map-mobile__search">
-				<FarmSearch {map} />
+				<FarmSearch {map} {farms} onSelectFarm={showFarm} />
 			</div>
 		</div>
 

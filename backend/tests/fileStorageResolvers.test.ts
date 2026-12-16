@@ -1,11 +1,16 @@
 import { FarmStatus, Role } from '@/types';
 
 const mockGetFarmById = jest.fn();
-const mockGetCurrentUser = jest.fn();
+const mockGetUser = jest.fn();
+const mockGetUserByFirebaseUid = jest.fn();
 const mockUploadBytes = jest.fn();
 const mockGetFile = jest.fn();
 const mockCreateFileRecord = jest.fn();
 const mockGetRecordsByFarm = jest.fn();
+
+jest.mock('firebase-admin', () => ({
+  auth: jest.fn(() => ({ getUser: mockGetUser })),
+}));
 
 jest.mock('@/services/implementations/farmService', () => ({
   __esModule: true,
@@ -17,7 +22,7 @@ jest.mock('@/services/implementations/farmService', () => ({
 jest.mock('@/services/implementations/userService', () => ({
   __esModule: true,
   default: jest.fn().mockImplementation(() => ({
-    getCurrentUser: mockGetCurrentUser,
+    getUserByFirebaseUid: mockGetUserByFirebaseUid,
   })),
 }));
 
@@ -53,8 +58,9 @@ const filesByFarm = fileStorageResolvers.Query.filesByFarm as (
   Array<{ fileId: string; originalFileName: string; contentType: string | null; url: string }>
 >;
 
-const OWNER = { id: 'owner-1', role: Role.FARMER, is_verified: true };
-const OTHER = { id: 'other-2', role: Role.FARMER, is_verified: true };
+const OWNER = { uid: 'owner-1', email: 'owner@example.com', emailVerified: true };
+const OTHER = { uid: 'other-2', email: 'other@example.com', emailVerified: true };
+const NOT_OWNER_MESSAGE = 'You do not have permission to access or modify this resource.';
 const SIGNED_URL = 'https://signed.example/read';
 const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
 const PNG_BASE64 = PNG_BYTES.toString('base64');
@@ -65,7 +71,8 @@ beforeEach(() => {
     owner_user_id: 'owner-1',
     status: FarmStatus.APPROVED,
   });
-  mockGetCurrentUser.mockResolvedValue(OWNER);
+  mockGetUser.mockResolvedValue(OWNER);
+  mockGetUserByFirebaseUid.mockResolvedValue({ role: Role.FARMER });
   mockGetFile.mockResolvedValue(SIGNED_URL);
 });
 
@@ -90,7 +97,7 @@ describe('fileStorageResolvers uploadFarmImage', () => {
   });
 
   test('uploads bytes and returns signed url for the farm owner', async () => {
-    const result = await uploadFarmImage(null, UPLOAD_ARGS, { firebaseUid: 'fb-owner' });
+    const result = await uploadFarmImage(null, UPLOAD_ARGS, { firebaseUid: OWNER.uid });
 
     expect(mockUploadBytes).toHaveBeenCalledTimes(1);
     const [storageKey, buffer, contentType] = mockUploadBytes.mock.calls[0];
@@ -110,14 +117,16 @@ describe('fileStorageResolvers uploadFarmImage', () => {
   });
 
   test('rejects a non-owner non-admin user', async () => {
-    mockGetCurrentUser.mockResolvedValue(OTHER);
-    await expect(uploadFarmImage(null, UPLOAD_ARGS, { firebaseUid: 'fb-other' })).rejects.toThrow();
+    mockGetUser.mockResolvedValue(OTHER);
+    await expect(uploadFarmImage(null, UPLOAD_ARGS, { firebaseUid: OTHER.uid })).rejects.toThrow(
+      NOT_OWNER_MESSAGE
+    );
     expect(mockUploadBytes).not.toHaveBeenCalled();
   });
 
   test('rejects empty decoded bytes', async () => {
     await expect(
-      uploadFarmImage(null, { ...UPLOAD_ARGS, dataBase64: '' }, { firebaseUid: 'fb-owner' })
+      uploadFarmImage(null, { ...UPLOAD_ARGS, dataBase64: '' }, { firebaseUid: OWNER.uid })
     ).rejects.toThrow('did not decode');
     expect(mockUploadBytes).not.toHaveBeenCalled();
   });
@@ -138,7 +147,7 @@ describe('fileStorageResolvers filesByFarm', () => {
   });
 
   test('returns signed read urls for each farm image', async () => {
-    const result = await filesByFarm(null, { farmId: 'farm-1' }, { firebaseUid: 'fb-owner' });
+    const result = await filesByFarm(null, { farmId: 'farm-1' }, { firebaseUid: OWNER.uid });
     expect(result).toEqual([
       {
         fileId: 'file-1',
@@ -151,10 +160,10 @@ describe('fileStorageResolvers filesByFarm', () => {
   });
 
   test('rejects a non-owner non-admin user', async () => {
-    mockGetCurrentUser.mockResolvedValue(OTHER);
+    mockGetUser.mockResolvedValue(OTHER);
     await expect(
-      filesByFarm(null, { farmId: 'farm-1' }, { firebaseUid: 'fb-other' })
-    ).rejects.toThrow();
+      filesByFarm(null, { farmId: 'farm-1' }, { firebaseUid: OTHER.uid })
+    ).rejects.toThrow(NOT_OWNER_MESSAGE);
     expect(mockGetRecordsByFarm).not.toHaveBeenCalled();
   });
 });

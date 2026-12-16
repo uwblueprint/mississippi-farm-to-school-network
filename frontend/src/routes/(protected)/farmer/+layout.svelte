@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import Sidebar from '$lib/components/Sidebar.svelte';
 	import FarmerMobileHeader from '$lib/components/FarmerMobileHeader.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import { resolveUserRole } from '$lib/auth';
+	import { ADMIN_NAV_ITEMS, FARMER_NAV_ITEMS } from '$lib/constants/nav';
 	import { session } from '$lib/state/session.svelte';
 	import { loadProfile, profile, profileFullName, roleLabel } from '$lib/state/profile.svelte';
 
@@ -19,6 +21,15 @@
 	);
 	const profileRole = $derived(profile.current ? roleLabel(profile.current.role) : 'Farmer');
 
+	// Admins belong in the admin panel, except on a farm's edit page: they edit farms
+	// on the same page as farmers.
+	let isAdmin = $state(false);
+	$effect(() => {
+		if (isAdmin && !page.route.id?.endsWith('/farms/[id]/edit')) {
+			goto('/admin', { replaceState: true });
+		}
+	});
+
 	// Runs once the (protected) layout has confirmed the user.
 	$effect(() => {
 		const user = session.user;
@@ -29,7 +40,7 @@
 			loadProfile().catch(() => {});
 			resolveUserRole(user)
 				.then((role) => {
-					if (role === 'ADMIN') goto('/admin', { replaceState: true });
+					isAdmin = role === 'ADMIN';
 				})
 				.catch(() => {});
 		});
@@ -41,7 +52,12 @@
 <FarmerMobileHeader {profileName} {profileRole} />
 <div class="dashboard">
 	<div class="dashboard__sidebar">
-		<Sidebar {profileName} {profileRole} />
+		<Sidebar
+			items={isAdmin ? ADMIN_NAV_ITEMS : FARMER_NAV_ITEMS}
+			{profileName}
+			{profileRole}
+			profileHref={isAdmin ? '/admin/settings' : '/farmer/settings'}
+		/>
 	</div>
 	<main class="dashboard__main">
 		{#if session.user}

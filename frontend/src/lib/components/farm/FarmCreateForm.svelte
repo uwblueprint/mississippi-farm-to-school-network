@@ -12,8 +12,9 @@
 	import { showToast } from '$lib/state/toast.svelte';
 	import { COUNTIES } from '$lib/data/msCounties';
 	import { gqlClient } from '$lib/graphqlClient';
-	import type { FormAnswers, FormQuestion, FormVersion } from '$lib/types/form';
+	import type { FormAnswers, FormQuestion, FormVersion, LockedFormField } from '$lib/types/form';
 	import {
+		allQuestions,
 		PUBLISHED_FORM_QUERY,
 		answerErrors,
 		answersPayload,
@@ -126,6 +127,17 @@
 	const submittedAnswers = $derived(form ? answersPayload(form, answers) : {});
 	const questionErrors = $derived(form ? answerErrors(form, answers) : {});
 
+	// Admins can reword these questions, make some of them optional or take them off the form.
+	const lockedQuestions = $derived(
+		new Map(form ? allQuestions(form).map((question) => [question.lockedField, question]) : [])
+	);
+
+	/** Error for a blank farm field, '' when the form doesn't require it. */
+	function blankError(field: LockedFormField): string {
+		const question = lockedQuestions.get(field);
+		return question?.required ? `${question.label} is required.` : '';
+	}
+
 	const errors = $derived({
 		farmerEmail: !isAdminMode
 			? ''
@@ -134,26 +146,26 @@
 				: !emailPattern.test(farmerEmail.trim())
 					? 'Enter a valid email address.'
 					: '',
-		usdaFarmId: usdaFarmId.trim() === '' ? 'Farm Number is required.' : '',
-		farmName: farmName.trim() === '' ? 'Farm name is required.' : '',
+		usdaFarmId: usdaFarmId.trim() === '' ? blankError('USDA_FARM_ID') : '',
+		farmName: farmName.trim() === '' ? blankError('FARM_NAME') : '',
 		farmAddress:
 			farmAddress.trim() === ''
-				? 'Farm address is required.'
+				? blankError('FARM_ADDRESS')
 				: addressLat === null || addressLng === null
 					? 'Select an address from the suggestions.'
 					: '',
-		county: county.trim() === '' ? 'County is required.' : '',
+		county: county.trim() === '' ? blankError('COUNTY') : '',
 		phone:
 			phone === ''
-				? 'Phone number is required.'
-				: phone.length !== 10
+				? blankError('PRIMARY_PHONE')
+				: lockedQuestions.has('PRIMARY_PHONE') && phone.length !== 10
 					? 'Enter a 10-digit phone number.'
 					: '',
 		// Admins only enter the farmer's email, which is also the farm's contact email.
 		email: isAdminMode
 			? ''
 			: email.trim() === ''
-				? 'Email address is required.'
+				? blankError('PRIMARY_EMAIL')
 				: !emailPattern.test(email)
 					? 'Enter a valid email address.'
 					: ''
@@ -371,7 +383,8 @@
 		return {
 			usda_farm_id: usdaFarmId.trim(),
 			farm_name: farmName.trim(),
-			primary_phone: phone,
+			// Prefilled from the farmer's profile, so only sent if the form asks for it.
+			primary_phone: lockedQuestions.has('PRIMARY_PHONE') ? phone : '',
 			primary_email: (isAdminMode ? farmerEmail : email).trim(),
 			farm_address: farmAddress.trim(),
 			county: county.trim(),
@@ -582,10 +595,17 @@
 	</div>
 {/snippet}
 
+{#snippet helpText(question: FormQuestion)}
+	{#if question.helpText}
+		<p class="field-help">{question.helpText}</p>
+	{/if}
+{/snippet}
+
 {#snippet lockedQuestion(question: FormQuestion)}
 	{#if question.lockedField === 'USDA_FARM_ID'}
 		<div class="form-group">
-			<label class="field-label" for="usda-farm-id">{question.label}</label>
+			<label class="field-label" for="usda-farm-id">{displayLabel(question)}</label>
+			{@render helpText(question)}
 			<input
 				id="usda-farm-id"
 				class="field"
@@ -600,7 +620,8 @@
 		</div>
 	{:else if question.lockedField === 'FARM_NAME'}
 		<div class="form-group">
-			<label class="field-label" for="farm-name">{question.label}</label>
+			<label class="field-label" for="farm-name">{displayLabel(question)}</label>
+			{@render helpText(question)}
 			<input
 				id="farm-name"
 				class="field"
@@ -615,7 +636,8 @@
 		</div>
 	{:else if question.lockedField === 'FARM_ADDRESS'}
 		<div class="form-group">
-			<label class="field-label" for="farm-address">{question.label}</label>
+			<label class="field-label" for="farm-address">{displayLabel(question)}</label>
+			{@render helpText(question)}
 			<div class="combobox">
 				<div class="search-field">
 					<svg
@@ -696,7 +718,8 @@
 		</div>
 	{:else if question.lockedField === 'COUNTY'}
 		<div class="form-group">
-			<label class="field-label" for="county">{question.label}</label>
+			<label class="field-label" for="county">{displayLabel(question)}</label>
+			{@render helpText(question)}
 			<div class="combobox">
 				<div class="search-field">
 					<svg
@@ -752,7 +775,8 @@
 		</div>
 	{:else if question.lockedField === 'PRIMARY_PHONE'}
 		<div class="form-group form-group--half">
-			<label class="field-label" for="phone">{question.label}</label>
+			<label class="field-label" for="phone">{displayLabel(question)}</label>
+			{@render helpText(question)}
 			<input
 				id="phone"
 				class="field"
@@ -769,7 +793,8 @@
 		</div>
 	{:else if question.lockedField === 'PRIMARY_EMAIL' && !isAdminMode}
 		<div class="form-group form-group--half">
-			<label class="field-label" for="email">{question.label}</label>
+			<label class="field-label" for="email">{displayLabel(question)}</label>
+			{@render helpText(question)}
 			<input
 				id="email"
 				class="field"
@@ -917,7 +942,7 @@
 			<Spinner />
 		{/if}
 	{:else}
-		{#each photosLast(form.sections) as section (section.id)}
+		{#each photosLast(form.sections).filter((s) => s.questions.length > 0) as section (section.id)}
 			<h2 class="section-title">{section.title}</h2>
 
 			<div class="question-grid">
