@@ -112,7 +112,13 @@
 	let farmPopupFarmId: string | null = null;
 	let farmPopupMarker: string | null = null;
 
-	const POPUP_OFFSET = 18;
+	// Marker SVGs are 62px with a 50px circle, so 0.75 shows a ~38px circle.
+	const MARKER_SIZE = 62;
+	const MARKER_SCALE = 0.75;
+	// Drawn at 2x so markers stay sharp on high-density screens.
+	const MARKER_PIXEL_RATIO = 2;
+	// Clears the top of the marker.
+	const POPUP_OFFSET = 25;
 	const CLUSTER_MAX_ZOOM = 12;
 
 	function clearFarmPopup() {
@@ -171,7 +177,7 @@
 		return new Promise((resolve, reject) => {
 			const image = new Image();
 			image.onload = () => {
-				const size = 62;
+				const size = MARKER_SIZE * MARKER_PIXEL_RATIO;
 				const canvas = document.createElement('canvas');
 				canvas.width = size;
 				canvas.height = size;
@@ -192,7 +198,8 @@
 		return Promise.all(
 			MARKER_TYPE_ORDER.map(async (type) => {
 				const image = await rasterizeIcon(MARKER_META[type].icon);
-				if (!activeMap.hasImage(type)) activeMap.addImage(type, image);
+				if (!activeMap.hasImage(type))
+					activeMap.addImage(type, image, { pixelRatio: MARKER_PIXEL_RATIO });
 			})
 		)
 			.then(() => true)
@@ -244,7 +251,7 @@
 				filter: ['!', ['has', 'point_count']],
 				layout: {
 					'icon-image': ['get', 'markerType'],
-					'icon-size': 0.5,
+					'icon-size': MARKER_SCALE,
 					'icon-allow-overlap': true,
 					'icon-ignore-placement': true
 				}
@@ -273,7 +280,7 @@
 						MARKER_META.foodhub.color,
 						MARKER_META.farm.color
 					],
-					'circle-radius': 10,
+					'circle-radius': 17,
 					'circle-stroke-width': 2,
 					'circle-stroke-color': '#ffffff'
 				}
@@ -288,7 +295,7 @@
 				filter: ['==', ['get', 'id'], selectedFarmId ?? ''],
 				paint: {
 					'circle-color': 'rgba(0, 0, 0, 0)',
-					'circle-radius': 15,
+					'circle-radius': 21,
 					'circle-stroke-width': 4,
 					'circle-stroke-color': '#131927'
 				}
