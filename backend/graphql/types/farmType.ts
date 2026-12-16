@@ -26,6 +26,8 @@ const farmType = gql`
     owner: UserDTO
     usda_farm_id: String
     farm_name: String!
+    about_us: String
+    primary_contact_name: String
     primary_phone: String!
     primary_email: String!
     website: String
@@ -38,16 +40,21 @@ const farmType = gql`
     meat_products: [String!]!
     other_products: [String!]!
     seasonal_products_detail: String
+    dairy_eggs_detail: String
     meat_products_detail: String
     other_products_detail: String
     growing_practices: [String!]!
+    growing_practices_other: String
     food_safety_certifications: [String!]!
+    food_safety_other: String
     farm_experiences: [String!]!
     farm_characteristics: [String!]!
     farm_to_school_sales: [String!]!
+    location_type: [String!]!
     market_sales_data: [MarketSalesData!]
     f2s_experience: String
     minimum_order: String
+    farmers_markets: String
     delivery_details: String
     cover_photo: String
     carousel_photos: [String!]!
@@ -82,6 +89,13 @@ const farmType = gql`
     no image. Lets list views show a photo without an N+1 of filesByFarm calls.
     """
     primary_image_url: String
+    "Small copy of primary_image_url for list cards; the full image when it has no small copy."
+    primary_thumbnail_url: String
+    """
+    All of the farm's uploaded images (see imageResolvers). Lets the public map
+    load every farm's photos in one request instead of one getImages call per farm.
+    """
+    images: [Image!]!
   }
 
   """
@@ -128,6 +142,8 @@ const farmType = gql`
   input UpdateFarmInput {
     usda_farm_id: String
     farm_name: String
+    about_us: String
+    primary_contact_name: String
     primary_phone: String
     primary_email: String
     website: String
@@ -140,16 +156,20 @@ const farmType = gql`
     meat_products: [String!]
     other_products: [String!]
     seasonal_products_detail: String
+    dairy_eggs_detail: String
     meat_products_detail: String
     other_products_detail: String
     growing_practices: [String!]
+    growing_practices_other: String
     food_safety_certifications: [String!]
+    food_safety_other: String
     farm_experiences: [String!]
     farm_characteristics: [String!]
     farm_to_school_sales: [String!]
     market_sales_data: [MarketSalesDataInput!]
     f2s_experience: String
-    minimum_order: Int
+    minimum_order: String
+    farmers_markets: String
     delivery_details: String
     cover_photo: String
     carousel_photos: [String!]
@@ -158,6 +178,11 @@ const farmType = gql`
   }
 
   type Query {
+    """
+    Approved, non-archived farms for the public map, or any farms for admins.
+    Omit pageNumber and pageSize to get every matching farm; pass both to paginate
+    (at most 100 per page).
+    """
     farms(filter: FarmFilter, pageNumber: Int, pageSize: Int): [FarmDTO!]!
     myFarms: [FarmDTO!]!
     farmsByProximity(lat: Float!, lng: Float!, radiusKm: Float!): [FarmDTO!]!

@@ -42,7 +42,9 @@ const baseInput: CreateFarmInput = {
   formVersionId: 'v1',
   answers: {
     growing_practices: ['Conventional'],
-    food_safety_certifications: ['None of the above'],
+    food_safety_certifications: ['Food Safety Plan in Place'],
+    primary_contact_name: 'Test Contact',
+    location_type: ['Mississippi Farm'],
   },
 };
 
@@ -142,7 +144,7 @@ describe('FormService', () => {
           ...baseInput.answers,
           farm_to_school_sales: ['Delivery Available'],
           f2s_experience: '  Two years with Jackson schools ',
-          minimum_order: 30,
+          minimum_order: '30 cases',
           delivery_details: 'Within 20 miles',
           social_instagram: '@farm',
         },
@@ -153,7 +155,7 @@ describe('FormService', () => {
         growing_practices: ['Conventional'],
         farm_to_school_sales: ['Delivery Available'],
         f2s_experience: 'Two years with Jackson schools',
-        minimum_order: 30,
+        minimum_order: '30 cases',
         delivery_details: 'Within 20 miles',
         social_media: { instagram: '@farm' },
       });

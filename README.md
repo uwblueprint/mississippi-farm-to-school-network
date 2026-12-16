@@ -25,7 +25,7 @@ This is a full-stack and mobile-friendly web application for the MFSN. Their foc
 1. Backend env — copy [`backend/.env.example`](backend/.env.example) to `backend/.env` and set either:
    - `GOOGLE_APPLICATION_CREDENTIALS=/absolute/path/to/serviceAccount.json`, or
    - `FIREBASE_PROJECT_ID`, `FIREBASE_SVC_ACCOUNT_CLIENT_EMAIL`, `FIREBASE_SVC_ACCOUNT_PRIVATE_KEY`
-2. Frontend env — ensure `frontend/.env` includes Firebase web config and optional `GRAPHQL_URL=http://localhost:3000/graphql`.
+2. Frontend env — ensure `frontend/.env` includes Firebase web config and optional `GRAPHQL_URL=http://localhost:3000/graphql`. To count contact clicks, set `TRACKING_SECRET` to the same value as in `backend/.env`.
 3. Start both processes:
 
 ```bash

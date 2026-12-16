@@ -1,8 +1,8 @@
 import type { FeatureCollection, Point } from 'geojson';
 
-import type { MapFarm } from '$lib/types/farm';
+import type { PublicMapFarm } from '$lib/types/farm';
 
-export function farmsToGeoJSON(farms: MapFarm[]): FeatureCollection<Point> {
+export function farmsToGeoJSON(farms: PublicMapFarm[]): FeatureCollection<Point> {
 	return {
 		type: 'FeatureCollection',
 		features: farms.map((farm) => ({

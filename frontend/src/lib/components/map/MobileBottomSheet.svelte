@@ -143,9 +143,10 @@
 <section
 	class="mobile-sheet"
 	class:mobile-sheet--dragging={dragHeight !== null}
+	class:mobile-sheet--unmeasured={viewportHeight === 0}
 	aria-label={label}
-	style:height="{snapHeights.full}px"
-	style:transform="translateY({snapHeights.full - height}px)"
+	style:height={viewportHeight === 0 ? null : `${snapHeights.full}px`}
+	style:transform={viewportHeight === 0 ? null : `translateY(${snapHeights.full - height}px)`}
 >
 	<div class="mobile-sheet__header" bind:this={headerEl} bind:offsetHeight={headerHeight}>
 		<button
@@ -159,7 +160,10 @@
 		{@render header()}
 	</div>
 
-	<div class="mobile-sheet__body" style:height="{Math.max(bodyHeight, 0)}px">
+	<div
+		class="mobile-sheet__body"
+		style:height={viewportHeight === 0 ? null : `${Math.max(bodyHeight, 0)}px`}
+	>
 		{@render children()}
 	</div>
 </section>
@@ -182,6 +186,18 @@
 
 	.mobile-sheet--dragging {
 		transition: none;
+	}
+
+	/* Server render and first paint, before the viewport height is known: approximate
+	   the full height and the half snap so the results show without waiting for JS. */
+	.mobile-sheet--unmeasured {
+		height: 90svh;
+		transform: translateY(40svh);
+		transition: none;
+	}
+
+	.mobile-sheet--unmeasured .mobile-sheet__body {
+		flex: 1;
 	}
 
 	.mobile-sheet__header {

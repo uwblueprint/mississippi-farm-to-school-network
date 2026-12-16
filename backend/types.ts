@@ -1,5 +1,6 @@
 import type {
   GrowingPractice,
+  LocationType,
   SeasonalProduct,
   MeatProduct,
   OtherProduct,
@@ -156,6 +157,8 @@ export type FarmDTO = {
   owner_user_id: string;
   usda_farm_id: string | null;
   farm_name: string;
+  about_us: string | null;
+  primary_contact_name: string | null;
   primary_phone: string;
   primary_email: string;
   website: string | null;
@@ -168,16 +171,21 @@ export type FarmDTO = {
   meat_products: MeatProduct[];
   other_products: OtherProduct[];
   seasonal_products_detail: string | null;
+  dairy_eggs_detail: string | null;
   meat_products_detail: string | null;
   other_products_detail: string | null;
   growing_practices: GrowingPractice[];
+  growing_practices_other: string | null;
   food_safety_certifications: FoodSafetyCertification[];
+  food_safety_other: string | null;
   farm_experiences: FarmExperience[];
   farm_characteristics: FarmCharacteristic[];
   farm_to_school_sales: FarmToSchoolSale[];
+  location_type: LocationType[];
   market_sales_data: { market: string; times: string }[] | null;
   f2s_experience: string | null;
-  minimum_order: number | null;
+  minimum_order: string | null;
+  farmers_markets: string | null;
   delivery_details: string | null;
   cover_photo: string | null;
   carousel_photos: string[];
@@ -319,20 +327,26 @@ export type UpdateFarmInput = {
   meat_products?: MeatProduct[];
   other_products?: OtherProduct[];
   seasonal_products_detail?: string;
+  dairy_eggs_detail?: string | null;
   meat_products_detail?: string;
   other_products_detail?: string;
   growing_practices?: GrowingPractice[];
+  growing_practices_other?: string | null;
   food_safety_certifications?: FoodSafetyCertification[];
+  food_safety_other?: string | null;
   farm_experiences?: FarmExperience[];
   farm_characteristics?: FarmCharacteristic[];
   farm_to_school_sales?: FarmToSchoolSale[];
   market_sales_data?: { market: string; times: string }[];
   f2s_experience?: string;
-  minimum_order?: number;
+  minimum_order?: string | null;
+  farmers_markets?: string | null;
   delivery_details?: string;
   cover_photo?: string;
   carousel_photos?: string[];
   answers?: FormAnswers;
+  about_us?: string | null;
+  primary_contact_name?: string;
 };
 
 export interface FarmFilter {
@@ -384,6 +398,37 @@ export type CreateAnnouncementResult = {
   overlappingAnnouncements: AnnouncementDTO[];
 };
 
+export type FarmContactClicksDTO = {
+  farmId: string;
+  farmName: string;
+  clicks: number;
+};
+
+export type ContactClickPointDTO = { date: string; clicks: number };
+
+export type TrafficCountDTO = { label: string; pageViews: number; visitors: number };
+
+export type TrafficPointDTO = { date: string; pageViews: number; visitors: number };
+
+export type TrafficGranularity = 'hour' | 'day';
+
+export type SiteTrafficDTO = {
+  configured: boolean;
+  visitors: number;
+  pageViews: number;
+  previousVisitors: number | null;
+  previousPageViews: number | null;
+  granularity: TrafficGranularity;
+  visitorsOverTime: TrafficPointDTO[];
+  topPages: TrafficCountDTO[];
+  topRoutes: TrafficCountDTO[];
+  topReferrers: TrafficCountDTO[];
+  topCountries: TrafficCountDTO[];
+  topDevices: TrafficCountDTO[];
+  topBrowsers: TrafficCountDTO[];
+  topOperatingSystems: TrafficCountDTO[];
+};
+
 export type StoredFileDTO = {
   id: string;
   storage_key: string;
@@ -406,4 +451,6 @@ export type ImageDTO = {
   size: number;
   dimensions: ImageDimensionsDTO;
   index: number;
+  /** Small copy used by farm list cards; absent on photos uploaded before thumbnails. */
+  thumbnail_key?: string;
 };

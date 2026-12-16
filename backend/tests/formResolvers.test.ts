@@ -108,6 +108,8 @@ describe('form GraphQL schema', () => {
     const answers = {
       growing_practices: ['Conventional'],
       food_safety_certifications: ['GAP Certified'],
+      primary_contact_name: 'Test Contact',
+      location_type: ['Mississippi Farm'],
     };
 
     const stale = await run(CREATE_FARM, { input: farmInput('v1', answers) });

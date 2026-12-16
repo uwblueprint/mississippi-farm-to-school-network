@@ -67,7 +67,12 @@ const mutation = imageResolvers.Mutation as unknown as {
     parent: unknown,
     args: { farmId: string; contentType: string },
     context: AuthContext
-  ) => Promise<{ uploadUrl: string; imageId: string; storageKey: string }>;
+  ) => Promise<{
+    uploadUrl: string;
+    thumbnailUploadUrl: string;
+    imageId: string;
+    storageKey: string;
+  }>;
   uploadImageToFarm: (
     parent: unknown,
     args: { input: Record<string, unknown> },
@@ -140,10 +145,12 @@ describe('imageResolvers.Mutation.requestImageUploadUrl', () => {
 
     expect(result).toEqual({
       uploadUrl: 'https://upload.example/signed',
+      thumbnailUploadUrl: 'https://upload.example/signed',
       imageId: 'img-uuid',
       storageKey: 'farms/farm-1/img-uuid',
     });
     expect(mockGetUploadUrl).toHaveBeenCalledWith('farms/farm-1/img-uuid', 'image/jpeg');
+    expect(mockGetUploadUrl).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb', 'image/jpeg');
     expect(mockRequireOwnerOrAdmin).toHaveBeenCalledWith(authContext, 'owner-1');
   });
 });
@@ -177,7 +184,8 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
       'image/jpeg',
       2048,
       { width: 100, height: 200 },
-      7
+      7,
+      undefined
     );
     expect(result.index).toBe(7);
   });
@@ -193,7 +201,97 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
       'image/jpeg',
       2048,
       { width: 100, height: 200 },
-      0
+      0,
+      undefined
+    );
+  });
+
+  test('records the thumbnail key when the small copy was uploaded', async () => {
+    await mutation.uploadImageToFarm(
+      undefined,
+      { input: { ...baseInput, hasThumbnail: true } },
+      authContext
+    );
+
+    expect(mockFileExists).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb');
+    expect(mockCreateImageRecord).toHaveBeenCalledWith(
+      'img-uuid',
+      'farm-1',
+      'farms/farm-1/img-uuid',
+      'image/jpeg',
+      2048,
+      { width: 100, height: 200 },
+      7,
+      'farms/farm-1/img-uuid-thumb'
+    );
+  });
+
+  test('saves the image without a thumbnail when the small copy never arrived', async () => {
+    mockFileExists.mockImplementation(async (key: string) => !key.endsWith('-thumb'));
+
+    await mutation.uploadImageToFarm(
+      undefined,
+      { input: { ...baseInput, hasThumbnail: true } },
+      authContext
+    );
+
+    expect(mockCreateImageRecord).toHaveBeenCalledWith(
+      'img-uuid',
+      'farm-1',
+      'farms/farm-1/img-uuid',
+      'image/jpeg',
+      2048,
+      { width: 100, height: 200 },
+      7,
+      undefined
+    );
+  });
+
+  test('drops an oversized small copy but still saves the image', async () => {
+    mockGetFileSize.mockImplementation(async (key: string) =>
+      key.endsWith('-thumb') ? 15 * 1024 * 1024 : 2048
+    );
+
+    await mutation.uploadImageToFarm(
+      undefined,
+      { input: { ...baseInput, hasThumbnail: true } },
+      authContext
+    );
+
+    expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb');
+    expect(mockCreateImageRecord).toHaveBeenCalledWith(
+      'img-uuid',
+      'farm-1',
+      'farms/farm-1/img-uuid',
+      'image/jpeg',
+      2048,
+      { width: 100, height: 200 },
+      7,
+      undefined
+    );
+  });
+
+  test('saves the image without a thumbnail when checking the small copy fails', async () => {
+    mockGetFileSize.mockImplementation(async (key: string) => {
+      if (key.endsWith('-thumb')) throw new Error('storage unavailable');
+      return 2048;
+    });
+
+    await mutation.uploadImageToFarm(
+      undefined,
+      { input: { ...baseInput, hasThumbnail: true } },
+      authContext
+    );
+
+    expect(mockCreateImageRecord).toHaveBeenCalledWith(
+      'img-uuid',
+      'farm-1',
+      'farms/farm-1/img-uuid',
+      'image/jpeg',
+      2048,
+      { width: 100, height: 200 },
+      7,
+      undefined
     );
   });
 
@@ -203,6 +301,7 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
     await expect(
       mutation.uploadImageToFarm(undefined, { input: baseInput }, authContext)
     ).rejects.toThrow('Uploaded file was not found in storage.');
+    expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb');
     expect(mockCreateImageRecord).not.toHaveBeenCalled();
   });
 
@@ -213,6 +312,7 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
       mutation.uploadImageToFarm(undefined, { input: baseInput }, authContext)
     ).rejects.toThrow('Photos must be 10MB or smaller — this one is 15.0MB.');
     expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid');
+    expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb');
     expect(mockCreateImageRecord).not.toHaveBeenCalled();
   });
 
@@ -225,6 +325,7 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
       )
     ).rejects.toThrow('Only JPG or PNG photos can be uploaded.');
     expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid');
+    expect(mockDeleteFile).toHaveBeenCalledWith('farms/farm-1/img-uuid-thumb');
     expect(mockCreateImageRecord).not.toHaveBeenCalled();
   });
 
@@ -240,7 +341,8 @@ describe('imageResolvers.Mutation.uploadImageToFarm', () => {
       'image/jpeg',
       4096,
       { width: 100, height: 200 },
-      7
+      7,
+      undefined
     );
   });
 });
@@ -284,6 +386,28 @@ describe('imageResolvers.Image field resolvers', () => {
       'https://read.example/signed'
     );
     expect(mockGetFile).toHaveBeenCalledWith('farms/farm-1/img-1');
+  });
+});
+
+describe('imageResolvers.FarmDTO.images', () => {
+  const farmImages = (
+    imageResolvers as unknown as {
+      FarmDTO: { images: (farm: { id: string }) => Promise<Array<{ id: string; url?: string }>> };
+    }
+  ).FarmDTO.images;
+
+  test('drops images whose file is missing from storage', async () => {
+    mockGetImagesByFarm.mockResolvedValue([
+      { id: 'img-1', storage_key: 'farms/farm-1/img-1' },
+      { id: 'img-2', storage_key: 'farms/farm-1/img-2' },
+    ]);
+    mockFileExists.mockImplementation(async (key: string) => key.endsWith('img-1'));
+
+    const result = await farmImages({ id: 'farm-1' });
+
+    expect(result.map((image) => image.id)).toEqual(['img-1']);
+    expect(result[0].url).toBe('https://read.example/signed');
+    expect(mockGetFile).toHaveBeenCalledTimes(1);
   });
 });
 

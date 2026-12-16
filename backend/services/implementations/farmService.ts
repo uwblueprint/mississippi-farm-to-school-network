@@ -92,6 +92,8 @@ type FarmDoc = {
   owner_user_id: string;
   usda_farm_id: string;
   farm_name: string;
+  about_us?: string | null;
+  primary_contact_name?: string | null;
   primary_phone: string;
   primary_email: string;
   website: string | null;
@@ -104,16 +106,21 @@ type FarmDoc = {
   meat_products: string[];
   other_products: string[];
   seasonal_products_detail: string | null;
+  dairy_eggs_detail?: string | null;
   meat_products_detail: string | null;
   other_products_detail: string | null;
   market_sales_data: { market: string; times: string }[] | null;
   growing_practices: string[];
+  growing_practices_other?: string | null;
   food_safety_certifications: string[];
+  food_safety_other?: string | null;
   farm_experiences: string[];
   farm_characteristics: string[];
   farm_to_school_sales: string[];
+  location_type?: string[];
   f2s_experience: string | null;
-  minimum_order: number | null;
+  minimum_order: string | number | null;
+  farmers_markets?: string | null;
   delivery_details: string | null;
   cover_photo: string | null;
   carousel_photos: string[];
@@ -721,6 +728,8 @@ class FarmService implements IFarmService {
       owner_user_id: data.owner_user_id,
       usda_farm_id: data.usda_farm_id,
       farm_name: data.farm_name,
+      about_us: data.about_us ?? null,
+      primary_contact_name: data.primary_contact_name ?? null,
       primary_phone: data.primary_phone,
       primary_email: data.primary_email,
       website: data.website ?? null,
@@ -736,17 +745,23 @@ class FarmService implements IFarmService {
       meat_products: data.meat_products as FarmSnapshotDTO['meat_products'],
       other_products: data.other_products as FarmSnapshotDTO['other_products'],
       seasonal_products_detail: data.seasonal_products_detail ?? null,
+      dairy_eggs_detail: data.dairy_eggs_detail ?? null,
       meat_products_detail: data.meat_products_detail ?? null,
       other_products_detail: data.other_products_detail ?? null,
       market_sales_data: data.market_sales_data ?? null,
       growing_practices: data.growing_practices as FarmSnapshotDTO['growing_practices'],
+      growing_practices_other: data.growing_practices_other ?? null,
       food_safety_certifications:
         data.food_safety_certifications as FarmSnapshotDTO['food_safety_certifications'],
+      food_safety_other: data.food_safety_other ?? null,
       farm_experiences: data.farm_experiences as FarmSnapshotDTO['farm_experiences'],
       farm_characteristics: data.farm_characteristics as FarmSnapshotDTO['farm_characteristics'],
       farm_to_school_sales: data.farm_to_school_sales as FarmSnapshotDTO['farm_to_school_sales'],
+      location_type: (data.location_type ?? []) as FarmSnapshotDTO['location_type'],
       f2s_experience: data.f2s_experience ?? null,
-      minimum_order: data.minimum_order ?? null,
+      minimum_order:
+        data.minimum_order == null || data.minimum_order === '' ? null : String(data.minimum_order),
+      farmers_markets: data.farmers_markets ?? null,
       delivery_details: data.delivery_details ?? null,
       cover_photo: data.cover_photo ?? null,
       carousel_photos: data.carousel_photos ?? [],
@@ -791,6 +806,8 @@ class FarmService implements IFarmService {
       owner_user_id: data.owner_user_id,
       usda_farm_id: data.usda_farm_id,
       farm_name: data.farm_name,
+      about_us: data.about_us ?? null,
+      primary_contact_name: data.primary_contact_name ?? null,
       primary_phone: data.primary_phone,
       primary_email: data.primary_email,
       website: data.website ?? null,
@@ -803,17 +820,23 @@ class FarmService implements IFarmService {
       meat_products: data.meat_products as FarmDTO['meat_products'],
       other_products: data.other_products as FarmDTO['other_products'],
       seasonal_products_detail: data.seasonal_products_detail ?? null,
+      dairy_eggs_detail: data.dairy_eggs_detail ?? null,
       meat_products_detail: data.meat_products_detail ?? null,
       other_products_detail: data.other_products_detail ?? null,
       market_sales_data: data.market_sales_data ?? null,
       growing_practices: data.growing_practices as FarmDTO['growing_practices'],
+      growing_practices_other: data.growing_practices_other ?? null,
       food_safety_certifications:
         data.food_safety_certifications as FarmDTO['food_safety_certifications'],
+      food_safety_other: data.food_safety_other ?? null,
       farm_experiences: data.farm_experiences as FarmDTO['farm_experiences'],
       farm_characteristics: data.farm_characteristics as FarmDTO['farm_characteristics'],
       farm_to_school_sales: data.farm_to_school_sales as FarmDTO['farm_to_school_sales'],
+      location_type: (data.location_type ?? []) as FarmDTO['location_type'],
       f2s_experience: data.f2s_experience ?? null,
-      minimum_order: data.minimum_order ?? null,
+      minimum_order:
+        data.minimum_order == null || data.minimum_order === '' ? null : String(data.minimum_order),
+      farmers_markets: data.farmers_markets ?? null,
       delivery_details: data.delivery_details ?? null,
       cover_photo: data.cover_photo ?? null,
       carousel_photos: data.carousel_photos ?? [],
@@ -994,8 +1017,15 @@ class FarmService implements IFarmService {
           tx.delete(doc.ref);
         }
 
+        // Images can also have a small copy stored under thumbnail_key.
         return [...imagesSnap.docs, ...filesSnap.docs]
-          .map((doc) => (doc.data() as { storage_key?: string }).storage_key)
+          .flatMap((doc) => {
+            const { storage_key, thumbnail_key } = doc.data() as {
+              storage_key?: string;
+              thumbnail_key?: string;
+            };
+            return [storage_key, thumbnail_key];
+          })
           .filter((key): key is string => Boolean(key));
       });
       return [...new Set(storageKeys)];

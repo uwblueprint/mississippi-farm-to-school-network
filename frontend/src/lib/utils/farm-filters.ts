@@ -1,54 +1,76 @@
+import { MEAT_PRODUCTS, OTHER_PRODUCTS, SEASONAL_PRODUCTS } from '$lib/constants/farmOptions';
 import { INTEREST_ECE, INTEREST_K12 } from '$lib/utils/admin-farms';
 import type { GeolocationStatus } from '$lib/state/geolocation.svelte';
 import { distanceInMiles } from '$lib/utils/distance';
-import { getFarmProducts, getFarmTags } from '$lib/utils/farm-tags';
-import type { FarmLocation, FarmTag, FoodCategorySection, MapFarm } from '$lib/types/farm';
+import { getFarmProducts, getLocationLabels } from '$lib/utils/farm-tags';
+import type { FarmLocation, FarmTag, PublicMapFarm } from '$lib/types/farm';
 
 export type FarmFilters = {
 	maxDistance: number | null;
-	institutionTypes: string[];
-	products: FoodCategorySection[];
-	tags: FarmTag[];
+	/** Activity tags. Shown under the Location Type menu. */
+	locationTypes: FarmTag[];
+	products: string[];
+	/** School and early-care interests. Shown under the Tags menu. */
+	tags: string[];
 };
 
 export type FarmSortKey = 'name-asc' | 'name-desc' | 'distance';
 
 export type FilterOption<T extends string | number = string> = { value: T; label: string };
 
-export const EMPTY_FARM_FILTERS: FarmFilters = {
-	maxDistance: null,
-	institutionTypes: [],
-	products: [],
-	tags: []
-};
+export function emptyFarmFilters(): FarmFilters {
+	return {
+		maxDistance: null,
+		locationTypes: [],
+		products: [],
+		tags: []
+	};
+}
+
+/** Stable empty filters object for spreads in mobile clear-all. */
+export const EMPTY_FARM_FILTERS: FarmFilters = emptyFarmFilters();
 
 export const DISTANCE_OPTIONS: FilterOption<number>[] = [10, 25, 50, 100].map((miles) => ({
 	value: miles,
 	label: `Within ${miles} miles`
 }));
 
-export const INSTITUTION_TYPE_OPTIONS: FilterOption[] = [
+const ACTIVITY_TAGS: FarmTag[] = [
+	'Mississippi Farm',
+	'Farmers Market',
+	'CSA Farms',
+	'Pickup',
+	'Farm Stand',
+	'Food Hub'
+];
+
+/** Location Type opens the activity tags. Tags opens school and ECE interest. */
+export const LOCATION_TYPE_OPTIONS: FilterOption<FarmTag>[] = ACTIVITY_TAGS.map((tag) => ({
+	value: tag,
+	label: tag
+}));
+
+export const TAG_OPTIONS: FilterOption[] = [
 	{ value: INTEREST_K12, label: 'K-12 Schools' },
 	{ value: INTEREST_ECE, label: 'Early Care and Education' }
 ];
 
-export const PRODUCT_OPTIONS: FilterOption<FoodCategorySection>[] = [
-	{ value: 'Fruits and Vegetables', label: 'Fruits and Vegetables' },
-	{ value: 'Dairy and Eggs', label: 'Dairy and Eggs' },
-	{ value: 'Herbs', label: 'Herbs' },
-	{ value: 'Meat', label: 'Meat' },
-	{ value: 'Other', label: 'Other Products' }
+const PRODUCT_LABELS = [
+	...SEASONAL_PRODUCTS,
+	...MEAT_PRODUCTS.filter((product) => product !== 'Other'),
+	...OTHER_PRODUCTS
 ];
+
+export const PRODUCT_OPTIONS: FilterOption[] = PRODUCT_LABELS.map((product) => ({
+	value: product,
+	label: product === 'Other' ? 'Other Products' : product
+}));
 
 export const SORT_OPTIONS: FilterOption<FarmSortKey>[] = [
 	{ value: 'distance', label: 'Distance' },
 	{ value: 'name-asc', label: 'Name (A–Z)' },
 	{ value: 'name-desc', label: 'Name (Z–A)' }
 ];
-
-export const TAG_OPTIONS: FilterOption<FarmTag>[] = (
-	['Processing', 'Pickup Location', 'CSA Farm', 'Farmers Market', 'Field Trips'] as FarmTag[]
-).map((tag) => ({ value: tag, label: tag }));
 
 export function getLocationNote(status: GeolocationStatus): string | undefined {
 	switch (status) {
@@ -58,6 +80,8 @@ export function getLocationNote(status: GeolocationStatus): string | undefined {
 			return 'Allow location access in your browser to filter and sort by distance.';
 		case 'unavailable':
 			return "Your browser doesn't support location, so distance can't be used.";
+		case 'failed':
+			return "We couldn't find your location. Reload the page to try again.";
 		default:
 			return 'Waiting for your location…';
 	}
@@ -71,7 +95,7 @@ export function toggleSelection<T>(selected: T[], value: T, multiple: boolean): 
 export function hasActiveFilters(filters: FarmFilters): boolean {
 	return (
 		filters.maxDistance !== null ||
-		filters.institutionTypes.length > 0 ||
+		filters.locationTypes.length > 0 ||
 		filters.products.length > 0 ||
 		filters.tags.length > 0
 	);
@@ -82,10 +106,10 @@ function matchesAny<T>(selected: T[], farmValues: T[]): boolean {
 }
 
 export function filterFarms(
-	farms: MapFarm[],
+	farms: PublicMapFarm[],
 	filters: FarmFilters,
 	userCoords: FarmLocation | null
-): MapFarm[] {
+): PublicMapFarm[] {
 	return farms.filter((farm) => {
 		if (
 			filters.maxDistance !== null &&
@@ -96,24 +120,32 @@ export function filterFarms(
 		}
 
 		return (
-			matchesAny(filters.institutionTypes, farm.farm_to_school_sales ?? []) &&
+			matchesAny(filters.locationTypes, getLocationLabels(farm)) &&
 			matchesAny(
 				filters.products,
 				getFarmProducts(farm).map((row) => row.section)
 			) &&
-			matchesAny(filters.tags, getFarmTags(farm))
+			matchesAny(filters.tags, farm.farm_to_school_sales ?? [])
 		);
 	});
 }
 
-const byName = (a: MapFarm, b: MapFarm) =>
+const byName = (a: PublicMapFarm, b: PublicMapFarm) =>
 	a.farm_name.localeCompare(b.farm_name, undefined, { sensitivity: 'base' });
 
+function milesFrom(userCoords: FarmLocation, farm: PublicMapFarm): number {
+	const location = farm.location;
+	if (!location || !Number.isFinite(location.lat) || !Number.isFinite(location.lng)) {
+		return Number.POSITIVE_INFINITY;
+	}
+	return distanceInMiles(userCoords, location);
+}
+
 export function sortFarms(
-	farms: MapFarm[],
+	farms: PublicMapFarm[],
 	sortKey: FarmSortKey | null,
 	userCoords: FarmLocation | null
-): MapFarm[] {
+): PublicMapFarm[] {
 	const sorted = [...farms];
 
 	switch (sortKey) {
@@ -123,9 +155,7 @@ export function sortFarms(
 			return sorted.sort((a, b) => byName(b, a));
 		case 'distance':
 			if (!userCoords) return sorted.sort(byName);
-			return sorted.sort(
-				(a, b) => distanceInMiles(userCoords, a.location) - distanceInMiles(userCoords, b.location)
-			);
+			return sorted.sort((a, b) => milesFrom(userCoords, a) - milesFrom(userCoords, b));
 		default:
 			return sorted;
 	}
