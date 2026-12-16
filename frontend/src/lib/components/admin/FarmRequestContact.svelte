@@ -2,7 +2,6 @@
 	import type { PendingFarmDto } from '$lib/types/admin';
 	import { toAbsoluteUrl } from '$lib/utils/external-url';
 	import { pendingFarmOwner } from '$lib/utils/pending-request-adapter';
-	import { withProtocol } from '$lib/utils/url';
 
 	interface Props {
 		farm: PendingFarmDto;
