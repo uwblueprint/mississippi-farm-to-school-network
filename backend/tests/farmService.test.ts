@@ -45,6 +45,7 @@ const baseInput: CreateFarmInput = {
     growing_practices: ['Conventional'],
     food_safety_certifications: ['Food Safety Plan in Place'],
     primary_contact_name: 'Test Contact',
+    location_type: ['Mississippi Farm'],
   },
 };
 
@@ -220,6 +221,7 @@ describe('FarmService (Firestore)', () => {
         answers: {
           food_safety_certifications: ['Food Safety Plan in Place'],
           primary_contact_name: 'Test Contact',
+          location_type: ['Mississippi Farm'],
         },
       };
 
@@ -308,6 +310,7 @@ describe('FarmService (Firestore)', () => {
           growing_practices: ['Conventional', 'Regenerative'],
           food_safety_certifications: ['Food Safety Plan in Place'],
           primary_contact_name: 'Test Contact',
+          location_type: ['Mississippi Farm'],
         },
       });
       await service.createFarmRejection(farm.id, 'admin-1', 'Missing details');
@@ -331,6 +334,7 @@ describe('FarmService (Firestore)', () => {
             growing_practices: ['Regenerative', 'Conventional'],
             food_safety_certifications: ['Food Safety Plan in Place'],
             primary_contact_name: 'Test Contact',
+            location_type: ['Mississippi Farm'],
           },
         },
         false

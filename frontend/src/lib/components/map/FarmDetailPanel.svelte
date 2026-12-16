@@ -2,7 +2,7 @@
 	import { MARKER_META } from '$lib/constants/markers';
 	import type { PublicMapFarm } from '$lib/types/farm';
 	import { profileUrl, toAbsoluteUrl } from '$lib/utils/external-url';
-	import { getFarmProducts } from '$lib/utils/farm-tags';
+	import { getFarmProducts, getLocationLabels, getTagColor } from '$lib/utils/farm-tags';
 	import {
 		DEFAULT_FARM_COVER,
 		FALLBACK_THUMBNAIL,
@@ -34,6 +34,7 @@
 
 	const products = $derived(getFarmProducts(farm));
 	const marker = $derived(MARKER_META[farm.markerType]);
+	const locationLabels = $derived(getLocationLabels(farm));
 	const detailSections = $derived(buildDetailSections(farm));
 	const socialLinks = $derived(readSocialLinks(farm));
 	const hasPrevious = $derived(farmIndex > 0);
@@ -320,8 +321,15 @@
 		<div class="farm-detail-panel__header">
 			<span class="farm-detail-panel__badge">
 				<img class="farm-detail-panel__badge-icon" src={marker.icon} alt="" aria-hidden="true" />
-				{marker.label}
+				{#if locationLabels.length === 1}{locationLabels[0]}{/if}
 			</span>
+			{#if locationLabels.length > 1}
+				<div class="farm-detail-panel__tags">
+					{#each locationLabels as label (label)}
+						<span class="farm-tag farm-tag--{getTagColor(label)}">{label}</span>
+					{/each}
+				</div>
+			{/if}
 			<div class="farm-detail-panel__title-row">
 				<h2 class="farm-detail-panel__title">{farm.farm_name}</h2>
 				{#if websiteHref}

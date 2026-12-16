@@ -18,6 +18,12 @@ export function getFarmTags(farm: Pick<MapFarm, 'location_type'>): FarmTag[] {
 	return (farm.location_type ?? []) as FarmTag[];
 }
 
+/** Location types to show on a farm's card. Farms that haven't answered show as a Mississippi Farm. */
+export function getLocationLabels(farm: Pick<MapFarm, 'location_type'>): FarmTag[] {
+	const tags = getFarmTags(farm);
+	return tags.length > 0 ? tags : ['Mississippi Farm'];
+}
+
 const LOCATION_MARKER: Record<FarmTag, FarmMarkerType> = {
 	'Mississippi Farm': 'farm',
 	'Farmers Market': 'market',

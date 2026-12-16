@@ -181,6 +181,7 @@ const minimalCreateFarmInput = {
     growing_practices: ['Conventional'],
     food_safety_certifications: ['Food Safety Plan in Place'],
     primary_contact_name: 'Test Contact',
+    location_type: ['Mississippi Farm'],
   },
 } as CreateFarmInput;
 

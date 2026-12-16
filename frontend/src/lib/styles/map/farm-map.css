@@ -972,10 +972,18 @@
 	border-radius: 16px;
 }
 
-.farm-map-popup__tag {
+.farm-map-popup__tags {
 	position: absolute;
 	right: 0.5rem;
 	bottom: 0.5rem;
+	left: 0.5rem;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.25rem;
+}
+
+.farm-map-popup__tag {
 	font-size: 0.55rem;
 	padding: 0.15rem 0.45rem;
 }

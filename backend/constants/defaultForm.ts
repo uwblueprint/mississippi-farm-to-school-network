@@ -6,6 +6,7 @@ import {
   GROWING_PRACTICES,
   LOCATION_TYPES,
   MEAT_PRODUCTS,
+  NONE_OF_THE_ABOVE,
   OTHER,
   OTHER_PRODUCTS,
   SEASONAL_PRODUCTS,
@@ -143,6 +144,7 @@ export const DEFAULT_FORM_SECTIONS: FormSection[] = [
         id: 'location_type',
         type: FormQuestionType.CHECKBOX,
         label: 'Location Type',
+        required: true,
         helpText: 'Select all that apply.',
         options: options(LOCATION_TYPES),
       }),
@@ -152,6 +154,7 @@ export const DEFAULT_FORM_SECTIONS: FormSection[] = [
         label: 'Growing Practices',
         required: true,
         options: options(GROWING_PRACTICES),
+        exclusiveOptionId: NONE_OF_THE_ABOVE,
       }),
       question({
         id: 'growing_practices_other',
@@ -224,6 +227,7 @@ export const DEFAULT_FORM_SECTIONS: FormSection[] = [
         label: 'Food Safety & Certifications',
         required: true,
         options: options(FOOD_SAFETY_CERTIFICATIONS),
+        exclusiveOptionId: NONE_OF_THE_ABOVE,
       }),
       question({
         id: 'food_safety_other',

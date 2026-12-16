@@ -85,6 +85,7 @@ const validInput = (overrides: Partial<CreateFarmInput> = {}): CreateFarmInput =
     growing_practices: ['Conventional'],
     food_safety_certifications: ['Food Safety Plan in Place'],
     primary_contact_name: 'Test Contact',
+    location_type: ['Mississippi Farm'],
     seasonal_products: ['Fruits', 'Vegetables'],
     seasonal_products_detail: 'peaches, strawberries',
     social_instagram: '@twobrooks',
@@ -188,6 +189,7 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
         growing_practices: ['Conventional'],
         food_safety_certifications: ['Food Safety Plan in Place'],
         primary_contact_name: 'Test Contact',
+        location_type: ['Mississippi Farm'],
         seasonal_products: ['Fruits', 'Vegetables'],
         seasonal_products_detail: 'peaches, strawberries',
         social_instagram: '@twobrooks',
@@ -208,6 +210,7 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
           growing_practices: ['Conventional'],
           food_safety_certifications: ['Food Safety Plan in Place'],
           primary_contact_name: 'Test Contact',
+          location_type: ['Mississippi Farm'],
           // Only shown once a seasonal product is checked, and none is.
           seasonal_products_detail: 'should be dropped',
         },
@@ -277,6 +280,7 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
         answers: {
           food_safety_certifications: ['Food Safety Plan in Place'],
           primary_contact_name: 'Test Contact',
+          location_type: ['Mississippi Farm'],
         },
       });
 
@@ -292,6 +296,7 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
           growing_practices: ['Not a real practice'],
           food_safety_certifications: ['Food Safety Plan in Place'],
           primary_contact_name: 'Test Contact',
+          location_type: ['Mississippi Farm'],
         },
       });
 
@@ -301,18 +306,17 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
       await expectNothingCreated();
     });
 
-    test('"None of the above" is no longer a valid choice', async () => {
+    test('when "None of the above" is picked along with another choice', async () => {
       const input = validInput({
         answers: {
-          growing_practices: ['Conventional'],
-          food_safety_certifications: ['None of the above'],
-          primary_contact_name: 'Test Contact',
+          ...validInput().answers,
+          food_safety_certifications: ['GAP Certified', 'None of the above'],
         },
       });
 
       await expect(
         createFarmForFarmer(undefined, { email: 'new@example.com', input }, context)
-      ).rejects.toThrow("choices that don't exist");
+      ).rejects.toThrow("can't combine that choice with others");
       await expectNothingCreated();
     });
 

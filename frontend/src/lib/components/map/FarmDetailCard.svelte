@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { MARKER_META } from '$lib/constants/markers';
 	import { userLocation } from '$lib/state/geolocation.svelte';
-	import type { FarmMarkerType, PublicMapFarm } from '$lib/types/farm';
+	import type { PublicMapFarm } from '$lib/types/farm';
 	import { distanceInMiles, formatDistanceLabel } from '$lib/utils/distance';
 	import { fallbackOnError, FALLBACK_THUMBNAIL } from '$lib/utils/farm-images';
+	import { getLocationLabels, getTagColor } from '$lib/utils/farm-tags';
 
 	interface Props {
 		farm: PublicMapFarm;
@@ -11,16 +11,7 @@
 
 	let { farm }: Props = $props();
 
-	const MARKER_TAG_COLOR: Record<FarmMarkerType, string> = {
-		farm: 'olive',
-		market: 'tan',
-		csa: 'purple',
-		pickup: 'pink',
-		farmstand: 'green',
-		foodhub: 'gray'
-	};
-
-	const marker = $derived(MARKER_META[farm.markerType]);
+	const locationLabels = $derived(getLocationLabels(farm));
 	const distanceLabel = $derived(
 		userLocation.coords
 			? formatDistanceLabel(distanceInMiles(userLocation.coords, farm.location))
@@ -36,9 +27,11 @@
 			alt=""
 			onerror={fallbackOnError(FALLBACK_THUMBNAIL)}
 		/>
-		<span class="farm-map-popup__tag farm-tag farm-tag--{MARKER_TAG_COLOR[farm.markerType]}">
-			{marker.label}
-		</span>
+		<div class="farm-map-popup__tags">
+			{#each locationLabels as label (label)}
+				<span class="farm-map-popup__tag farm-tag farm-tag--{getTagColor(label)}">{label}</span>
+			{/each}
+		</div>
 	</div>
 	{#if distanceLabel}
 		<p class="farm-map-popup__distance">{distanceLabel}</p>

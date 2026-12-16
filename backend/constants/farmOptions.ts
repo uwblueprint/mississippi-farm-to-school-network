@@ -11,6 +11,7 @@ export const GROWING_PRACTICES = [
   'Aquaponic',
   'Biodynamic',
   OTHER,
+  NONE_OF_THE_ABOVE,
 ] as const;
 export type GrowingPractice = (typeof GROWING_PRACTICES)[number];
 
@@ -37,6 +38,7 @@ export const FOOD_SAFETY_CERTIFICATIONS = [
   'Certified Organic',
   'Certified Naturally Grown',
   OTHER,
+  NONE_OF_THE_ABOVE,
 ] as const;
 export type FoodSafetyCertification = (typeof FOOD_SAFETY_CERTIFICATIONS)[number];
 

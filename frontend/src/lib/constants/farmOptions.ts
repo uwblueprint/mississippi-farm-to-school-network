@@ -4,8 +4,7 @@
 //
 // OTHER on growing practices and food safety is a normal choice. The forms
 // collect the description in growing_practices_other / food_safety_other.
-// NONE_OF_THE_ABOVE is the retired label; the backend rewrites stored values
-// to OTHER on read and write.
+// NONE_OF_THE_ABOVE is also accepted for those two fields, on its own.
 
 export const NONE_OF_THE_ABOVE = 'None of the above';
 export const OTHER = 'Other';
@@ -17,7 +16,8 @@ export const GROWING_PRACTICES = [
 	'Hydroponic',
 	'Aquaponic',
 	'Biodynamic',
-	OTHER
+	OTHER,
+	NONE_OF_THE_ABOVE
 ];
 
 export const SEASONAL_PRODUCTS = ['Fruits', 'Vegetables', 'Dairy', 'Eggs', 'Herbs'];
@@ -39,7 +39,8 @@ export const FOOD_SAFETY_CERTIFICATIONS = [
 	'GAP Certified',
 	'Certified Organic',
 	'Certified Naturally Grown',
-	OTHER
+	OTHER,
+	NONE_OF_THE_ABOVE
 ];
 
 export const FARM_EXPERIENCES = [
