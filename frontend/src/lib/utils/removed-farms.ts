@@ -1,4 +1,4 @@
-// Loads the farms shown on the admin Archived + Changes Requested page: soft-deleted farms
+// Loads the farms shown on the admin Archived & Changes Requested page: soft-deleted farms
 // (status DELETED), archived farms, and rejected farms awaiting changes, merged into one list.
 import { gqlClient } from '$lib/graphqlClient';
 import type { PendingFarmDto, RemovedFarm, RemovedFarmDto } from '$lib/types/admin';

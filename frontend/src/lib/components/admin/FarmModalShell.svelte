@@ -113,7 +113,7 @@
 			confirmOpen = false;
 			showToast(
 				'success',
-				'The farm has been moved to Archived + Changes Requested.',
+				'The farm has been moved to Archived & Changes Requested.',
 				`${farmName} has been archived!`
 			);
 			onRemoved?.(farmId);
@@ -216,7 +216,7 @@
 	>
 		{#snippet body()}
 			This will hide <strong>{farmName}</strong> from the Farm Fresh Map and {removalContext}, and
-			stop its owner from editing it. You can unarchive it later from Archived + Changes Requested.
+			stop its owner from editing it. You can unarchive it later from Archived & Changes Requested.
 		{/snippet}
 	</ConfirmDialog>
 {/if}

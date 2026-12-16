@@ -107,7 +107,7 @@
 	farmName={farm.farm_name}
 	titleId="removed-farm-modal-title"
 	returnTo="/admin/archived"
-	removalContext="the archived + changes requested list"
+	removalContext="the archived & changes requested list"
 	showMenu={false}
 	closeDisabled={busy}
 	blockClose={busy || confirmDeleteOpen}

@@ -80,13 +80,13 @@
 </script>
 
 <svelte:head>
-	<title>Archived + Changes Requested | Admin</title>
+	<title>Archived & Changes Requested | Admin</title>
 </svelte:head>
 
 <main class="admin-page">
 	<div class="admin-page__inner">
 		<header class="admin-page__header">
-			<h1 class="admin-page__title">Archived + Changes Requested</h1>
+			<h1 class="admin-page__title">Archived & Changes Requested</h1>
 			<span class="admin-page__count">{counts.ALL}</span>
 		</header>
 

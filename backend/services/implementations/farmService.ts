@@ -1064,7 +1064,7 @@ class FarmService implements IFarmService {
         if (!data.deletion_requested_at) {
           throw new Error(`Farm with id ${farmId} has no pending deletion request.`);
         }
-        // Soft-delete (not archive) so the farm lands in Archived + Changes Requested, where
+        // Soft-delete (not archive) so the farm lands in Archived & Changes Requested, where
         // an admin can still restore or permanently delete it.
         const now = new Date().toISOString();
         return {

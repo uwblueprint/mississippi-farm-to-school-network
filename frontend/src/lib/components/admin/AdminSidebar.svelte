@@ -14,7 +14,7 @@
 		{ href: '/admin/farms', label: 'Farms' },
 		{ href: '/admin/announcements', label: 'Manage Announcements' },
 		{ href: '/admin/form', label: 'Farmer Form' },
-		{ href: '/admin/archived', label: 'Archived + Changes Requested' },
+		{ href: '/admin/archived', label: 'Archived & Changes Requested' },
 		{ href: '/admin/analytics', label: 'Analytics' }
 	];
 

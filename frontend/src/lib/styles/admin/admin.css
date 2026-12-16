@@ -55,12 +55,12 @@
 }
 
 .admin-sidebar__link {
-	display: flex;
-	align-items: center;
-	height: 1.9375rem; /* 31px */
+	/* Padding rather than a fixed height, so labels that wrap keep the same gaps. */
+	padding: 0.21875rem 0;
 	font-family: 'DM Sans Variable', 'DM Sans', sans-serif;
 	font-size: 1rem;
 	font-weight: 400;
+	line-height: 1.5rem;
 	color: var(--color-text-primary, #131927);
 	text-decoration: none;
 }
