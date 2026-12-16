@@ -47,19 +47,23 @@ describe('saving URL answers', () => {
 });
 
 describe('checkUrl', () => {
+  beforeEach(() => mockFetch.mockReset());
+
   test.each([
-    [200, true],
-    [301, true],
-    [404, false],
-    [500, false],
+    [200, 'https://example.com/'],
+    [301, 'https://example.com/'],
+    [404, null],
+    [500, null],
   ])('a %i response returns %p', async (status, expected) => {
-    mockFetch.mockResolvedValueOnce(respond(status));
-    await expect(checkUrl('example.com')).resolves.toBe(expected);
+    mockFetch.mockResolvedValue(respond(status));
+    await expect(checkUrl('https://example.com')).resolves.toBe(expected);
   });
 
   test('adds https:// and sends one GET request', async () => {
     mockFetch.mockResolvedValueOnce(respond(200));
-    await checkUrl('  Footprintfarmsms.com ');
+    await expect(checkUrl('  Footprintfarmsms.com ')).resolves.toBe(
+      'https://footprintfarmsms.com/'
+    );
     expect(mockFetch).toHaveBeenCalledWith(
       'https://footprintfarmsms.com/',
       expect.objectContaining({ method: 'GET', signal: expect.any(AbortSignal) })
@@ -67,18 +71,32 @@ describe('checkUrl', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  test('returns false when the site can not be reached', async () => {
-    mockFetch.mockRejectedValueOnce(new Error('getaddrinfo ENOTFOUND nope.example'));
-    await expect(checkUrl('nope.example')).resolves.toBe(false);
+  test('tries http:// when a link typed without a protocol fails over https', async () => {
+    mockFetch
+      .mockRejectedValueOnce(new Error('connect ECONNREFUSED'))
+      .mockResolvedValueOnce(respond(200));
+    await expect(checkUrl('oldfarm.com')).resolves.toBe('http://oldfarm.com/');
+    expect(mockFetch).toHaveBeenLastCalledWith('http://oldfarm.com/', expect.anything());
   });
 
-  test('returns false for links the agent blocks as private addresses', async () => {
-    mockFetch.mockRejectedValueOnce(
+  test('does not swap a protocol the farmer typed', async () => {
+    mockFetch.mockResolvedValue(respond(404));
+    await expect(checkUrl('https://example.com')).resolves.toBeNull();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  test('returns null when the site can not be reached', async () => {
+    mockFetch.mockRejectedValue(new Error('getaddrinfo ENOTFOUND nope.example'));
+    await expect(checkUrl('nope.example')).resolves.toBeNull();
+  });
+
+  test('returns null for links the agent blocks as private addresses', async () => {
+    mockFetch.mockRejectedValue(
       new Error(
         'request failed, reason: DNS lookup 127.0.0.1(family:4, host:localhost) is not allowed.'
       )
     );
-    await expect(checkUrl('http://localhost:3000')).resolves.toBe(false);
+    await expect(checkUrl('http://localhost:3000')).resolves.toBeNull();
   });
 
   test('closes the connection once it has the status', async () => {
@@ -103,18 +121,26 @@ describe('checkUrl', () => {
           });
         });
 
-    test('gives up after 5 seconds', async () => {
-      mockFetch.mockImplementationOnce(respondAfter(6000, 200));
-      const result = checkUrl('example.com');
+    test('gives up after 5 seconds for a link with a protocol', async () => {
+      mockFetch.mockImplementation(respondAfter(60_000, 200));
+      const result = checkUrl('https://example.com');
       await jest.advanceTimersByTimeAsync(5000);
-      await expect(result).resolves.toBe(false);
+      await expect(result).resolves.toBeNull();
+    });
+
+    test('gives up after 8 seconds in total with the http:// fallback', async () => {
+      mockFetch.mockImplementation(respondAfter(60_000, 200));
+      const result = checkUrl('example.com');
+      await jest.advanceTimersByTimeAsync(8000);
+      await expect(result).resolves.toBeNull();
+      expect(mockFetch).toHaveBeenCalledTimes(2);
     });
 
     test('still works when the site answers in time', async () => {
       mockFetch.mockImplementationOnce(respondAfter(4000, 200));
       const result = checkUrl('example.com');
       await jest.advanceTimersByTimeAsync(4000);
-      await expect(result).resolves.toBe(true);
+      await expect(result).resolves.toBe('https://example.com/');
     });
   });
 
@@ -126,8 +152,8 @@ describe('checkUrl', () => {
     }
   );
 
-  test.each(['', '   ', 'not a link'])('returns false for %p without a request', async (url) => {
-    await expect(checkUrl(url)).resolves.toBe(false);
+  test.each(['', '   ', 'not a link'])('returns null for %p without a request', async (url) => {
+    await expect(checkUrl(url)).resolves.toBeNull();
     expect(mockFetch).not.toHaveBeenCalled();
   });
 });

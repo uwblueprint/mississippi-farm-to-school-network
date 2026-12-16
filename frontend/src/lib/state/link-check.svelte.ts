@@ -1,7 +1,10 @@
 import { gqlClient } from '$lib/graphqlClient';
 
-/** 'unchecked': we couldn't ask the backend, so we know nothing about the link. */
-export type LinkStatus = 'checking' | 'ok' | 'failed' | 'unchecked';
+/**
+ * 'http': the link only loads with http://, which the farmer left out (we'd save https://).
+ * 'unchecked': we couldn't ask the backend, so we know nothing about the link.
+ */
+export type LinkStatus = 'checking' | 'ok' | 'http' | 'failed' | 'unchecked';
 
 const CHECK_URL = `
 	query CheckUrl($url: String!) {
@@ -33,8 +36,12 @@ export class LinkChecks {
 		this.#checks[id] = { value: url, status: 'checking' };
 		let status: LinkStatus;
 		try {
-			const data = await gqlClient<{ checkUrl: boolean }>(CHECK_URL, { url });
-			status = data.checkUrl ? 'ok' : 'failed';
+			// The link that loaded, or null.
+			const { checkUrl } = await gqlClient<{ checkUrl: string | null }>(CHECK_URL, { url });
+			const typedProtocol = /^https?:\/\//i.test(url);
+			if (!checkUrl) status = 'failed';
+			else if (!typedProtocol && checkUrl.startsWith('http:')) status = 'http';
+			else status = 'ok';
 		} catch {
 			// We couldn't ask (offline, too many checks, signed out): that says nothing about
 			// the link, so say so instead of warning about it.

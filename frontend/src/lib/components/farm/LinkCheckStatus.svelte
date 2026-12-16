@@ -6,6 +6,7 @@
 	const MESSAGES: Record<LinkStatus, string> = {
 		checking: 'Checking link...',
 		ok: 'Link works',
+		http: 'This site only opens with http:// at the start, please add it',
 		failed: "We couldn't open this link, please double-check it",
 		unchecked: "Couldn't check this link right now, try again later"
 	};
@@ -35,6 +36,7 @@
 		color: var(--color-brand-secondary);
 	}
 
+	.link-check--http,
 	.link-check--failed {
 		color: #8a5a00;
 	}

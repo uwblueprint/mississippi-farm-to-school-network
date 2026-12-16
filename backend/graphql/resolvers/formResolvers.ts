@@ -22,7 +22,7 @@ const formResolvers = {
       _parent: undefined,
       { url }: { url: string },
       context: AuthContext
-    ): Promise<boolean> => {
+    ): Promise<string | null> => {
       const user = await authHelper.requireRole(context, [Role.ADMIN, Role.FARMER]);
       if (!takeLinkCheckSlot(user.id)) {
         throw new UserInputError('Too many link checks. Please wait a minute and try again.');
