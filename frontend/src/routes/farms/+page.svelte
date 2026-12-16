@@ -15,6 +15,7 @@
 	import { setAnnouncements } from '$lib/state/announcementBar.svelte';
 	import { requestUserLocation, userLocation } from '$lib/state/geolocation.svelte';
 	import { farmDtoToMapFarm, type FarmDto } from '$lib/utils/farm-adapter';
+	import { getMarkerType } from '$lib/utils/farm-tags';
 	import {
 		EMPTY_FARM_FILTERS,
 		filterFarms,
@@ -65,7 +66,12 @@
 
 	// Filter first, then sort; both the list and the map show this subset.
 	const visibleFarms = $derived(
-		sortFarms(filterFarms(farms, filters, userLocation.coords), sortBy, userLocation.coords)
+		sortFarms(filterFarms(farms, filters, userLocation.coords), sortBy, userLocation.coords).map(
+			(farm) => ({
+				...farm,
+				markerType: getMarkerType(farm, filters.locationTypes)
+			})
+		)
 	);
 
 	async function loadAnnouncements() {
@@ -100,6 +106,12 @@
 			loading = false;
 		}
 	}
+
+	$effect(() => {
+		if (selectedFarmId && !visibleFarms.some((farm) => farm.id === selectedFarmId)) {
+			selectedFarmId = null;
+		}
+	});
 
 	/**
 	 * Signing in or out happens in the browser, so the server-loaded `user` behind the top

@@ -13,7 +13,7 @@
 	import {
 		DISTANCE_OPTIONS,
 		EMPTY_FARM_FILTERS,
-		INSTITUTION_TYPE_OPTIONS,
+		LOCATION_TYPE_OPTIONS,
 		PRODUCT_OPTIONS,
 		SORT_OPTIONS,
 		TAG_OPTIONS,
@@ -132,9 +132,9 @@
 			/>
 			<FilterMenu
 				variant="sheet"
-				label="Institution Type"
-				options={INSTITUTION_TYPE_OPTIONS}
-				bind:selected={filters.institutionTypes}
+				label="Location Type"
+				options={LOCATION_TYPE_OPTIONS}
+				bind:selected={filters.locationTypes}
 			/>
 			<FilterMenu
 				variant="sheet"

@@ -26,6 +26,7 @@ const REMOVED_FARMS_QUERY = `
 			meat_products
 			other_products
 			seasonal_products_detail
+			dairy_eggs_detail
 			meat_products_detail
 			other_products_detail
 			growing_practices
@@ -33,6 +34,7 @@ const REMOVED_FARMS_QUERY = `
 			farm_experiences
 			farm_characteristics
 			farm_to_school_sales
+			location_type
 			market_sales_data {
 				market
 				times

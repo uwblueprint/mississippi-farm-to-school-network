@@ -8,20 +8,20 @@
 	import FarmSearch from '$lib/components/map/FarmSearch.svelte';
 	import FilterMenu from '$lib/components/map/FilterMenu.svelte';
 	import SortDropdown from '$lib/components/SortDropdown.svelte';
-	import { userLocation } from '$lib/state/geolocation.svelte';
+	import { requestUserLocation, userLocation } from '$lib/state/geolocation.svelte';
+	import type { PublicMapFarm } from '$lib/types/farm';
 	import {
 		DISTANCE_OPTIONS,
-		EMPTY_FARM_FILTERS,
-		INSTITUTION_TYPE_OPTIONS,
+		LOCATION_TYPE_OPTIONS,
 		PRODUCT_OPTIONS,
 		SORT_OPTIONS,
 		TAG_OPTIONS,
+		emptyFarmFilters,
 		getLocationNote,
 		hasActiveFilters,
 		type FarmFilters,
 		type FarmSortKey
 	} from '$lib/utils/farm-filters';
-	import type { PublicMapFarm } from '$lib/types/farm';
 
 	interface Props {
 		farms: PublicMapFarm[];
@@ -59,13 +59,19 @@
 	});
 
 	const getDistanceSelection = () => (filters.maxDistance === null ? [] : [filters.maxDistance]);
-	const setDistanceSelection = (next: number[]) => (filters.maxDistance = next[0] ?? null);
+	const setDistanceSelection = (next: number[]) => {
+		filters.maxDistance = next[0] ?? null;
+		if (filters.maxDistance !== null) requestUserLocation();
+	};
 
 	const getSortBy = () => sortBy;
-	const setSortBy = (next: string | null) => (sortBy = next as FarmSortKey | null);
+	const setSortBy = (next: string | null) => {
+		sortBy = next as FarmSortKey | null;
+		if (sortBy === 'distance') requestUserLocation();
+	};
 
 	function clearFilters() {
-		filters = { ...EMPTY_FARM_FILTERS };
+		filters = emptyFarmFilters();
 	}
 
 	const selectedFarm = $derived(farms.find((farm) => farm.id === selectedFarmId) ?? null);
@@ -142,9 +148,9 @@
 					bind:selected={getDistanceSelection, setDistanceSelection}
 				/>
 				<FilterMenu
-					label="Institution Type"
-					options={INSTITUTION_TYPE_OPTIONS}
-					bind:selected={filters.institutionTypes}
+					label="Location Type"
+					options={LOCATION_TYPE_OPTIONS}
+					bind:selected={filters.locationTypes}
 				/>
 				<FilterMenu label="Products" options={PRODUCT_OPTIONS} bind:selected={filters.products} />
 				<FilterMenu label="Tags" options={TAG_OPTIONS} bind:selected={filters.tags} />

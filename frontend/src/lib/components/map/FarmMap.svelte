@@ -71,7 +71,7 @@
 
 	import FarmDetailCard from '$lib/components/map/FarmDetailCard.svelte';
 	import MapLegend from '$lib/components/map/MapLegend.svelte';
-	import { MARKER_META } from '$lib/constants/markers';
+	import { MARKER_META, MARKER_TYPE_ORDER } from '$lib/constants/markers';
 	import { farmsToGeoJSON } from '$lib/utils/farms-geojson';
 	import type { PublicMapFarm } from '$lib/types/farm';
 
@@ -110,6 +110,7 @@
 	let farmPopup: Popup | null = null;
 	let farmPopupMount: ReturnType<typeof mount> | null = null;
 	let farmPopupFarmId: string | null = null;
+	let farmPopupMarker: string | null = null;
 
 	const POPUP_OFFSET = 18;
 	const CLUSTER_MAX_ZOOM = 12;
@@ -122,13 +123,14 @@
 		farmPopup?.remove();
 		farmPopup = null;
 		farmPopupFarmId = null;
+		farmPopupMarker = null;
 	}
 
 	function showFarmPopup(activeMap: MapboxMap, farm: PublicMapFarm) {
 		if (!mapboxgl) return;
 		const lngLat: [number, number] = [farm.location.lng, farm.location.lat];
 
-		if (farmPopup && farmPopupFarmId === farm.id) {
+		if (farmPopup && farmPopupFarmId === farm.id && farmPopupMarker === farm.markerType) {
 			farmPopup.setLngLat(lngLat);
 			return;
 		}
@@ -157,6 +159,7 @@
 			.addTo(activeMap);
 
 		farmPopupFarmId = farm.id;
+		farmPopupMarker = farm.markerType;
 	}
 
 	function findFarmById(id: string | undefined): PublicMapFarm | undefined {
@@ -164,7 +167,39 @@
 		return farms.find((farm) => farm.id === id);
 	}
 
-	function addFarmLayers(activeMap: MapboxMap) {
+	function rasterizeIcon(url: string): Promise<ImageData> {
+		return new Promise((resolve, reject) => {
+			const image = new Image();
+			image.onload = () => {
+				const size = 62;
+				const canvas = document.createElement('canvas');
+				canvas.width = size;
+				canvas.height = size;
+				const context = canvas.getContext('2d');
+				if (!context) {
+					reject(new Error('Could not draw map marker'));
+					return;
+				}
+				context.drawImage(image, 0, 0, size, size);
+				resolve(context.getImageData(0, 0, size, size));
+			};
+			image.onerror = () => reject(new Error(`Could not load ${url}`));
+			image.src = url;
+		});
+	}
+
+	function loadMarkerIcons(activeMap: MapboxMap): Promise<boolean> {
+		return Promise.all(
+			MARKER_TYPE_ORDER.map(async (type) => {
+				const image = await rasterizeIcon(MARKER_META[type].icon);
+				if (!activeMap.hasImage(type)) activeMap.addImage(type, image);
+			})
+		)
+			.then(() => true)
+			.catch(() => false);
+	}
+
+	function addFarmLayers(activeMap: MapboxMap, useIcons: boolean) {
 		activeMap.addSource('farms', {
 			type: 'geojson',
 			data: farmsToGeoJSON(farms),
@@ -201,32 +236,49 @@
 			}
 		});
 
-		activeMap.addLayer({
-			id: 'unclustered-point',
-			type: 'circle',
-			source: 'farms',
-			filter: ['!', ['has', 'point_count']],
-			paint: {
-				'circle-color': [
-					'match',
-					['get', 'markerType'],
-					'farm',
-					MARKER_META.farm.color,
-					'market',
-					MARKER_META.market.color,
-					'processing',
-					MARKER_META.processing.color,
-					'csa',
-					MARKER_META.csa.color,
-					'pickup',
-					MARKER_META.pickup.color,
-					MARKER_META.farm.color
-				],
-				'circle-radius': 10,
-				'circle-stroke-width': 2,
-				'circle-stroke-color': '#ffffff'
-			}
-		});
+		if (useIcons) {
+			activeMap.addLayer({
+				id: 'unclustered-point',
+				type: 'symbol',
+				source: 'farms',
+				filter: ['!', ['has', 'point_count']],
+				layout: {
+					'icon-image': ['get', 'markerType'],
+					'icon-size': 0.5,
+					'icon-allow-overlap': true,
+					'icon-ignore-placement': true
+				}
+			});
+		} else {
+			activeMap.addLayer({
+				id: 'unclustered-point',
+				type: 'circle',
+				source: 'farms',
+				filter: ['!', ['has', 'point_count']],
+				paint: {
+					'circle-color': [
+						'match',
+						['get', 'markerType'],
+						'farm',
+						MARKER_META.farm.color,
+						'market',
+						MARKER_META.market.color,
+						'csa',
+						MARKER_META.csa.color,
+						'pickup',
+						MARKER_META.pickup.color,
+						'farmstand',
+						MARKER_META.farmstand.color,
+						'foodhub',
+						MARKER_META.foodhub.color,
+						MARKER_META.farm.color
+					],
+					'circle-radius': 10,
+					'circle-stroke-width': 2,
+					'circle-stroke-color': '#ffffff'
+				}
+			});
+		}
 
 		if (selectionStyle === 'highlight') {
 			activeMap.addLayer({
@@ -319,10 +371,12 @@
 		instance.addControl(new mapboxgl.NavigationControl(), 'bottom-right');
 
 		instance.on('load', () => {
-			addFarmLayers(instance);
-			wireMapEvents(instance);
-			farmsSourceReady = true;
-			mapSettled = true;
+			void loadMarkerIcons(instance).then((useIcons) => {
+				addFarmLayers(instance, useIcons);
+				wireMapEvents(instance);
+				farmsSourceReady = true;
+				mapSettled = true;
+			});
 		});
 		// A failure before 'load' (bad token, style unreachable) means it will never load;
 		// stop the loader rather than spin forever.

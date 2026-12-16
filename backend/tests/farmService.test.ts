@@ -43,7 +43,9 @@ const baseInput: CreateFarmInput = {
   formVersionId: 'v1',
   answers: {
     growing_practices: ['Conventional'],
-    food_safety_certifications: ['None of the above'],
+    food_safety_certifications: ['Food Safety Plan in Place'],
+    primary_contact_name: 'Test Contact',
+    location_type: ['Mississippi Farm'],
   },
 };
 
@@ -216,7 +218,11 @@ describe('FarmService (Firestore)', () => {
     test('rejects answers that leave a required question empty', async () => {
       const badInput = {
         ...baseInput,
-        answers: { food_safety_certifications: ['None of the above'] },
+        answers: {
+          food_safety_certifications: ['Food Safety Plan in Place'],
+          primary_contact_name: 'Test Contact',
+          location_type: ['Mississippi Farm'],
+        },
       };
 
       await expect(service.assertCanCreateFarm(badInput)).rejects.toThrow(
@@ -302,7 +308,9 @@ describe('FarmService (Firestore)', () => {
         ...baseInput,
         answers: {
           growing_practices: ['Conventional', 'Regenerative'],
-          food_safety_certifications: ['None of the above'],
+          food_safety_certifications: ['Food Safety Plan in Place'],
+          primary_contact_name: 'Test Contact',
+          location_type: ['Mississippi Farm'],
         },
       });
       await service.createFarmRejection(farm.id, 'admin-1', 'Missing details');
@@ -324,7 +332,9 @@ describe('FarmService (Firestore)', () => {
         {
           answers: {
             growing_practices: ['Regenerative', 'Conventional'],
-            food_safety_certifications: ['None of the above'],
+            food_safety_certifications: ['Food Safety Plan in Place'],
+            primary_contact_name: 'Test Contact',
+            location_type: ['Mississippi Farm'],
           },
         },
         false

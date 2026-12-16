@@ -8,6 +8,8 @@ export const FARM_FIELDS = `
 	owner_user_id
 	usda_farm_id
 	farm_name
+	about_us
+	primary_contact_name
 	primary_phone
 	primary_email
 	website
@@ -20,13 +22,19 @@ export const FARM_FIELDS = `
 	meat_products
 	other_products
 	seasonal_products_detail
+	dairy_eggs_detail
 	meat_products_detail
 	other_products_detail
 	growing_practices
+	growing_practices_other
 	food_safety_certifications
+	food_safety_other
 	farm_experiences
 	farm_characteristics
 	farm_to_school_sales
+	location_type
+	farmers_markets
+	minimum_order
 	market_sales_data { market times }
 	f2s_experience
 	delivery_details

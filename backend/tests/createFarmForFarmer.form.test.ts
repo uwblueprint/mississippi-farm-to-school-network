@@ -83,8 +83,10 @@ const validInput = (overrides: Partial<CreateFarmInput> = {}): CreateFarmInput =
   formVersionId: 'v1',
   answers: {
     growing_practices: ['Conventional'],
-    food_safety_certifications: ['None of the above'],
-    seasonal_products: ['Fruits and Vegetables'],
+    food_safety_certifications: ['Food Safety Plan in Place'],
+    primary_contact_name: 'Test Contact',
+    location_type: ['Mississippi Farm'],
+    seasonal_products: ['Fruits', 'Vegetables'],
     seasonal_products_detail: 'peaches, strawberries',
     social_instagram: '@twobrooks',
     website: 'https://twobrooks.farm',
@@ -185,15 +187,17 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
       const [stored] = await storedFarms();
       expect(stored.answers).toEqual({
         growing_practices: ['Conventional'],
-        food_safety_certifications: ['None of the above'],
-        seasonal_products: ['Fruits and Vegetables'],
+        food_safety_certifications: ['Food Safety Plan in Place'],
+        primary_contact_name: 'Test Contact',
+        location_type: ['Mississippi Farm'],
+        seasonal_products: ['Fruits', 'Vegetables'],
         seasonal_products_detail: 'peaches, strawberries',
         social_instagram: '@twobrooks',
         website: 'https://twobrooks.farm',
       });
       expect(stored).toMatchObject({
         growing_practices: ['Conventional'],
-        seasonal_products: ['Fruits and Vegetables'],
+        seasonal_products: ['Fruits', 'Vegetables'],
         seasonal_products_detail: 'peaches, strawberries',
         website: 'https://twobrooks.farm',
         social_media: { instagram: '@twobrooks' },
@@ -204,7 +208,9 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
       const input = validInput({
         answers: {
           growing_practices: ['Conventional'],
-          food_safety_certifications: ['None of the above'],
+          food_safety_certifications: ['Food Safety Plan in Place'],
+          primary_contact_name: 'Test Contact',
+          location_type: ['Mississippi Farm'],
           // Only shown once a seasonal product is checked, and none is.
           seasonal_products_detail: 'should be dropped',
         },
@@ -270,7 +276,13 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
     };
 
     test('when a required question is unanswered', async () => {
-      const input = validInput({ answers: { food_safety_certifications: ['None of the above'] } });
+      const input = validInput({
+        answers: {
+          food_safety_certifications: ['Food Safety Plan in Place'],
+          primary_contact_name: 'Test Contact',
+          location_type: ['Mississippi Farm'],
+        },
+      });
 
       await expect(
         createFarmForFarmer(undefined, { email: 'new@example.com', input }, context)
@@ -282,7 +294,9 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
       const input = validInput({
         answers: {
           growing_practices: ['Not a real practice'],
-          food_safety_certifications: ['None of the above'],
+          food_safety_certifications: ['Food Safety Plan in Place'],
+          primary_contact_name: 'Test Contact',
+          location_type: ['Mississippi Farm'],
         },
       });
 
@@ -292,11 +306,11 @@ describe('createFarmForFarmer with the versioned farmer form', () => {
       await expectNothingCreated();
     });
 
-    test('when "None of the above" is combined with another choice', async () => {
+    test('when "None of the above" is picked along with another choice', async () => {
       const input = validInput({
         answers: {
-          growing_practices: ['Conventional', 'None of the above'],
-          food_safety_certifications: ['None of the above'],
+          ...validInput().answers,
+          food_safety_certifications: ['GAP Certified', 'None of the above'],
         },
       });
 

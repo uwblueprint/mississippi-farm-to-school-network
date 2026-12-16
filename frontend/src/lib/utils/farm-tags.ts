@@ -1,104 +1,105 @@
-import type { FarmMarkerType, FarmTag, FoodCategorySection, MapFarm } from '$lib/types/farm';
+import type { FarmMarkerType, FarmTag, MapFarm } from '$lib/types/farm';
+import { decodeCategoryDetails, expandProductCategories } from '$lib/utils/product-details';
 
-const TAG_COLOR_CLASS: Partial<Record<FarmTag, string>> = {
-	Processing: 'blue',
-	'Pickup Location': 'pink',
-	'CSA Farm': 'purple',
-	'Field Trips': 'tan'
+const TAG_COLOR_CLASS: Record<FarmTag, string> = {
+	'Mississippi Farm': 'olive',
+	'Farmers Market': 'tan',
+	'CSA Farms': 'purple',
+	Pickup: 'pink',
+	'Farm Stand': 'green',
+	'Food Hub': 'gray'
 };
 
 export function getTagColor(tag: FarmTag): string {
 	return TAG_COLOR_CLASS[tag] ?? 'gray';
 }
 
-function hasOption(list: string[] | null | undefined, value: string): boolean {
-	return (list ?? []).includes(value);
+export function getFarmTags(farm: Pick<MapFarm, 'location_type'>): FarmTag[] {
+	return (farm.location_type ?? []) as FarmTag[];
 }
 
-const TAG_PREDICATES: Partial<Record<FarmTag, (farm: MapFarm) => boolean>> = {
-	Processing: (farm) =>
-		hasOption(farm.food_safety_certifications, 'GAP Certified') ||
-		hasOption(farm.food_safety_certifications, 'Food Safety Plan in Place'),
-	'Pickup Location': (farm) => hasOption(farm.farm_to_school_sales, 'Delivery Available'),
-	'CSA Farm': (farm) =>
-		hasOption(farm.farm_experiences, 'CSA (Community Supported Agriculture) Available'),
-	'Farmers Market': (farm) =>
-		hasOption(farm.farm_experiences, 'Farm Stand On-Site') ||
-		(farm.market_sales_data?.length ?? 0) > 0,
-	'Field Trips': (farm) => hasOption(farm.farm_experiences, 'Farm Tours/Field Trips Welcome')
+/** Location types to show on a farm's card. Farms that haven't answered show as a Mississippi Farm. */
+export function getLocationLabels(farm: Pick<MapFarm, 'location_type'>): FarmTag[] {
+	const tags = getFarmTags(farm);
+	return tags.length > 0 ? tags : ['Mississippi Farm'];
+}
+
+const LOCATION_MARKER: Record<FarmTag, FarmMarkerType> = {
+	'Mississippi Farm': 'farm',
+	'Farmers Market': 'market',
+	'CSA Farms': 'csa',
+	Pickup: 'pickup',
+	'Farm Stand': 'farmstand',
+	'Food Hub': 'foodhub'
 };
 
-const TAG_ORDER: FarmTag[] = [
-	'Processing',
-	'Pickup Location',
-	'CSA Farm',
-	'Farmers Market',
-	'Field Trips'
-];
-
-export function getFarmTags(
-	farm: Pick<
-		MapFarm,
-		'food_safety_certifications' | 'farm_to_school_sales' | 'farm_experiences' | 'market_sales_data'
-	>
-): FarmTag[] {
-	// Every listed tag has an explicit predicate; default to excluding any tag
-	// that doesn't (safer than silently showing an unimplemented tag on every farm).
-	return TAG_ORDER.filter((tag) => TAG_PREDICATES[tag]?.(farm as MapFarm) ?? false);
+function isFarmTag(value: string): value is FarmTag {
+	return value in LOCATION_MARKER;
 }
 
-/** Derive map marker type from FarmDTO option arrays. */
+/**
+ * Mississippi Farm wins when a farm has several location types.
+ * A single active location filter shows that type's marker instead.
+ * A farm with only one location type uses that marker even with no filter.
+ */
 export function getMarkerType(
-	farm: Pick<
-		MapFarm,
-		'farm_experiences' | 'farm_to_school_sales' | 'food_safety_certifications' | 'market_sales_data'
-	>
+	farm: Pick<MapFarm, 'location_type'>,
+	activeLocationTypes: readonly string[] = []
 ): FarmMarkerType {
-	if (hasOption(farm.farm_experiences, 'CSA (Community Supported Agriculture) Available')) {
-		return 'csa';
+	const selected = (farm.location_type ?? []).filter(isFarmTag);
+
+	if (activeLocationTypes.length === 1) {
+		const filtered = activeLocationTypes[0];
+		if (filtered && isFarmTag(filtered) && selected.includes(filtered)) {
+			return LOCATION_MARKER[filtered];
+		}
 	}
-	if (hasOption(farm.farm_to_school_sales, 'Delivery Available')) {
-		return 'pickup';
-	}
-	if (
-		hasOption(farm.farm_experiences, 'Farm Stand On-Site') ||
-		(farm.market_sales_data?.length ?? 0) > 0
-	) {
-		return 'market';
-	}
-	if (hasOption(farm.food_safety_certifications, 'GAP Certified')) {
-		return 'processing';
-	}
+
+	const only = selected[0];
+	if (selected.length === 1 && only) return LOCATION_MARKER[only];
 	return 'farm';
 }
 
 export type ProductRow = {
 	icon: string;
-	section: FoodCategorySection;
+	section: string;
 	items: string[];
 };
 
-const FOOD_CATEGORY_ICONS: Record<FoodCategorySection, string> = {
-	'Fruits and Vegetables': '/images/map/foodIcons/fruitIcon.svg',
-	'Dairy and Eggs': '/images/map/foodIcons/dairyIcon.svg',
+const PRODUCT_ICONS: Record<string, string> = {
+	Fruits: '/images/map/foodIcons/fruitIcon.svg',
+	Vegetables: '/images/map/foodIcons/vegetableIcon.svg',
+	Dairy: '/images/map/foodIcons/dairyIcon.svg',
+	Eggs: '/images/map/foodIcons/eggIcon.svg',
 	Herbs: '/images/map/foodIcons/herbsIcon.svg',
-	Meat: '/images/map/foodIcons/meatIcon.svg',
+	Beef: '/images/map/foodIcons/meatIcon.svg',
+	Poultry: '/images/map/foodIcons/meatIcon.svg',
+	Fish: '/images/map/foodIcons/meatIcon.svg',
+	Honey: '/images/map/foodIcons/otherIcon.svg',
+	Mushrooms: '/images/map/foodIcons/otherIcon.svg',
+	Flowers: '/images/map/foodIcons/otherIcon.svg',
+	'Seedlings & Plants': '/images/map/foodIcons/otherIcon.svg',
+	Grains: '/images/map/foodIcons/otherIcon.svg',
+	'Value-Added Products': '/images/map/foodIcons/otherIcon.svg',
 	Other: '/images/map/foodIcons/otherIcon.svg'
 };
 
-function splitDetail(detail: string | null | undefined): string[] {
-	if (!detail?.trim()) return [];
-	return detail
-		.split(/[,;\n]/)
-		.map((part) => part.trim())
-		.filter(Boolean);
+function productRows(
+	categories: string[] | null | undefined,
+	detail: string | null | undefined,
+	iconFor: (category: string) => string
+): ProductRow[] {
+	const selected = expandProductCategories(categories);
+	const notes = decodeCategoryDetails(detail, selected);
+	return selected.map((section) => ({
+		icon: iconFor(section),
+		section,
+		items: [notes[section]?.trim() || section]
+	}));
 }
 
-const SEASONAL_SECTIONS: FoodCategorySection[] = [
-	'Fruits and Vegetables',
-	'Dairy and Eggs',
-	'Herbs'
-];
+const PRODUCE_CATEGORIES = new Set(['Fruits', 'Vegetables', 'Herbs']);
+const DAIRY_EGG_CATEGORIES = new Set(['Dairy', 'Eggs']);
 
 export function getFarmProducts(
 	farm: Pick<
@@ -107,39 +108,31 @@ export function getFarmProducts(
 		| 'meat_products'
 		| 'other_products'
 		| 'seasonal_products_detail'
+		| 'dairy_eggs_detail'
 		| 'meat_products_detail'
 		| 'other_products_detail'
 	>
 ): ProductRow[] {
-	const rows: ProductRow[] = [];
-
-	for (const section of SEASONAL_SECTIONS) {
-		if (!farm.seasonal_products.includes(section)) continue;
-		const detail = splitDetail(farm.seasonal_products_detail);
-		rows.push({
-			icon: FOOD_CATEGORY_ICONS[section],
-			section,
-			items: detail.length > 0 ? detail : [section]
-		});
-	}
-
-	if (farm.meat_products.length > 0 && !farm.meat_products.includes('None of the above')) {
-		const detail = splitDetail(farm.meat_products_detail);
-		rows.push({
-			icon: FOOD_CATEGORY_ICONS.Meat,
-			section: 'Meat',
-			items: detail.length > 0 ? detail : [...farm.meat_products]
-		});
-	}
-
-	if (farm.other_products.length > 0 && !farm.other_products.includes('None of the above')) {
-		const detail = splitDetail(farm.other_products_detail);
-		rows.push({
-			icon: FOOD_CATEGORY_ICONS.Other,
-			section: 'Other',
-			items: detail.length > 0 ? detail : [...farm.other_products]
-		});
-	}
-
-	return rows;
+	const iconFor = (otherIcon: string) => (section: string) =>
+		section === 'Other' ? otherIcon : (PRODUCT_ICONS[section] ?? otherIcon);
+	const seasonal = expandProductCategories(farm.seasonal_products);
+	const hasProduce = seasonal.some((section) => PRODUCE_CATEGORIES.has(section));
+	// Older farms had one notes field for all seasonal products, so a farm with
+	// only dairy or eggs has its notes there.
+	const dairyEggsDetail =
+		farm.dairy_eggs_detail || (hasProduce ? null : farm.seasonal_products_detail);
+	return [
+		...productRows(
+			seasonal.filter((section) => PRODUCE_CATEGORIES.has(section)),
+			farm.seasonal_products_detail,
+			iconFor(PRODUCT_ICONS.Other)
+		),
+		...productRows(
+			seasonal.filter((section) => DAIRY_EGG_CATEGORIES.has(section)),
+			dairyEggsDetail,
+			iconFor(PRODUCT_ICONS.Dairy)
+		),
+		...productRows(farm.meat_products, farm.meat_products_detail, iconFor(PRODUCT_ICONS.Beef)),
+		...productRows(farm.other_products, farm.other_products_detail, iconFor(PRODUCT_ICONS.Other))
+	];
 }
