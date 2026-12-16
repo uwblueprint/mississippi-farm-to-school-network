@@ -7,6 +7,7 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import { resolveUserRole } from '$lib/auth';
+	import { ADMIN_NAV_ITEMS, FARMER_NAV_ITEMS } from '$lib/constants/nav';
 	import { session } from '$lib/state/session.svelte';
 	import { loadProfile, profile, profileFullName, roleLabel } from '$lib/state/profile.svelte';
 
@@ -51,7 +52,12 @@
 <FarmerMobileHeader {profileName} {profileRole} />
 <div class="dashboard">
 	<div class="dashboard__sidebar">
-		<Sidebar {profileName} {profileRole} />
+		<Sidebar
+			items={isAdmin ? ADMIN_NAV_ITEMS : FARMER_NAV_ITEMS}
+			{profileName}
+			{profileRole}
+			profileHref={isAdmin ? '/admin/settings' : '/farmer/settings'}
+		/>
 	</div>
 	<main class="dashboard__main">
 		{#if session.user}
