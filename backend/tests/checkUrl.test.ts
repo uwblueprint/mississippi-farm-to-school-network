@@ -1,11 +1,17 @@
+import { URL } from 'node:url';
 import { UserInputError } from 'apollo-server';
 import fetch from 'node-fetch';
+import { useAgent } from 'request-filtering-agent';
 import { FormQuestionType, FormSection } from '@/types';
 import { checkUrl, LINK_CHECKS_PER_MINUTE, takeLinkCheckSlot } from '@/utilities/checkUrl';
 import { validateAnswers } from '@/utilities/formAnswers';
 
 jest.mock('node-fetch', () => jest.fn());
 const mockFetch = fetch as unknown as jest.Mock;
+// The real module is ESM-only (see the stub in helpers); this just records how it's used.
+const mockFilteringAgent = { name: 'filtering agent' };
+jest.mock('request-filtering-agent', () => ({ useAgent: jest.fn(() => mockFilteringAgent) }));
+const mockUseAgent = useAgent as unknown as jest.Mock;
 const respond = (status: number) => ({ status });
 
 const sections: FormSection[] = [
@@ -97,6 +103,15 @@ describe('checkUrl', () => {
       )
     );
     await expect(checkUrl('http://localhost:3000')).resolves.toBeNull();
+  });
+
+  test('connects through the private-address filter, on every redirect', async () => {
+    mockFetch.mockResolvedValueOnce(respond(200));
+    await checkUrl('example.com');
+    const { agent } = mockFetch.mock.calls[0][1];
+    // node-fetch asks for an agent for each hop, including redirects.
+    expect(agent(new URL('http://redirected.example/next'))).toBe(mockFilteringAgent);
+    expect(mockUseAgent).toHaveBeenCalledWith('http://redirected.example/next');
   });
 
   test('closes the connection once it has the status', async () => {
