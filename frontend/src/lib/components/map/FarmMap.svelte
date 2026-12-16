@@ -112,13 +112,15 @@
 	let farmPopupFarmId: string | null = null;
 	let farmPopupMarker: string | null = null;
 
-	// Marker SVGs are 62px with a 50px circle, so 0.75 shows a ~38px circle.
+	// The Mapbox style has its own tiny "farm" icon, so ours need distinct names.
+	const MARKER_IMAGE_PREFIX = 'mfsn-marker-';
+	// Marker SVGs are 62px with a 50px circle, about the size of a mid-size cluster.
 	const MARKER_SIZE = 62;
-	const MARKER_SCALE = 0.75;
+	const MARKER_SCALE = 1;
 	// Drawn at 2x so markers stay sharp on high-density screens.
 	const MARKER_PIXEL_RATIO = 2;
 	// Clears the top of the marker.
-	const POPUP_OFFSET = 25;
+	const POPUP_OFFSET = 32;
 	const CLUSTER_MAX_ZOOM = 12;
 
 	function clearFarmPopup() {
@@ -198,8 +200,9 @@
 		return Promise.all(
 			MARKER_TYPE_ORDER.map(async (type) => {
 				const image = await rasterizeIcon(MARKER_META[type].icon);
-				if (!activeMap.hasImage(type))
-					activeMap.addImage(type, image, { pixelRatio: MARKER_PIXEL_RATIO });
+				const name = MARKER_IMAGE_PREFIX + type;
+				if (!activeMap.hasImage(name))
+					activeMap.addImage(name, image, { pixelRatio: MARKER_PIXEL_RATIO });
 			})
 		)
 			.then(() => true)
@@ -250,7 +253,7 @@
 				source: 'farms',
 				filter: ['!', ['has', 'point_count']],
 				layout: {
-					'icon-image': ['get', 'markerType'],
+					'icon-image': ['concat', MARKER_IMAGE_PREFIX, ['get', 'markerType']],
 					'icon-size': MARKER_SCALE,
 					'icon-allow-overlap': true,
 					'icon-ignore-placement': true
@@ -280,7 +283,7 @@
 						MARKER_META.foodhub.color,
 						MARKER_META.farm.color
 					],
-					'circle-radius': 17,
+					'circle-radius': 22,
 					'circle-stroke-width': 2,
 					'circle-stroke-color': '#ffffff'
 				}
@@ -295,7 +298,7 @@
 				filter: ['==', ['get', 'id'], selectedFarmId ?? ''],
 				paint: {
 					'circle-color': 'rgba(0, 0, 0, 0)',
-					'circle-radius': 21,
+					'circle-radius': 27,
 					'circle-stroke-width': 4,
 					'circle-stroke-color': '#131927'
 				}
