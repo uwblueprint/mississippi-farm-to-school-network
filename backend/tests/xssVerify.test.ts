@@ -1,18 +1,22 @@
 import { FarmStatus, Role } from '@/types';
 
 const mockGetFarmById = jest.fn();
-const mockGetCurrentUser = jest.fn();
+const mockGetUser = jest.fn();
+const mockGetUserByFirebaseUid = jest.fn();
 const mockUploadBytes = jest.fn();
 const mockGetFile = jest.fn();
 const mockCreateFileRecord = jest.fn();
 
+jest.mock('firebase-admin', () => ({
+  auth: jest.fn(() => ({ getUser: mockGetUser })),
+}));
 jest.mock('@/services/implementations/farmService', () => ({
   __esModule: true,
   default: jest.fn().mockImplementation(() => ({ getFarmById: mockGetFarmById })),
 }));
 jest.mock('@/services/implementations/userService', () => ({
   __esModule: true,
-  default: jest.fn().mockImplementation(() => ({ getCurrentUser: mockGetCurrentUser })),
+  default: jest.fn().mockImplementation(() => ({ getUserByFirebaseUid: mockGetUserByFirebaseUid })),
 }));
 jest.mock('@/services/implementations/fileStorageService', () => ({
   __esModule: true,
@@ -45,7 +49,12 @@ beforeEach(() => {
     owner_user_id: 'owner-1',
     status: FarmStatus.APPROVED,
   });
-  mockGetCurrentUser.mockResolvedValue({ id: 'owner-1', role: Role.FARMER, is_verified: true });
+  mockGetUser.mockResolvedValue({
+    uid: 'owner-1',
+    email: 'owner@example.com',
+    emailVerified: true,
+  });
+  mockGetUserByFirebaseUid.mockResolvedValue({ role: Role.FARMER });
   mockUploadBytes.mockResolvedValue(undefined);
   mockGetFile.mockResolvedValue('https://signed.example/read');
 });
@@ -62,9 +71,9 @@ describe('XSS vectors from the review finding', () => {
           contentType: 'text/html',
           dataBase64: XSS,
         },
-        { firebaseUid: 'fb-owner' }
+        { firebaseUid: 'owner-1' }
       )
-    ).rejects.toThrow();
+    ).rejects.toThrow('Only JPG or PNG images can be uploaded.');
     expect(mockUploadBytes).not.toHaveBeenCalled();
   });
 
@@ -78,9 +87,9 @@ describe('XSS vectors from the review finding', () => {
           contentType: 'image/svg+xml',
           dataBase64: Buffer.from('<svg onload="alert(1)"/>').toString('base64'),
         },
-        { firebaseUid: 'fb-owner' }
+        { firebaseUid: 'owner-1' }
       )
-    ).rejects.toThrow();
+    ).rejects.toThrow('Only JPG or PNG images can be uploaded.');
     expect(mockUploadBytes).not.toHaveBeenCalled();
   });
 
@@ -95,9 +104,9 @@ describe('XSS vectors from the review finding', () => {
           contentType: 'image/png',
           dataBase64: XSS,
         },
-        { firebaseUid: 'fb-owner' }
+        { firebaseUid: 'owner-1' }
       )
-    ).rejects.toThrow();
+    ).rejects.toThrow('File contents do not match the declared image type.');
     expect(mockUploadBytes).not.toHaveBeenCalled();
   });
 
@@ -115,9 +124,9 @@ describe('XSS vectors from the review finding', () => {
           contentType: 'image/png',
           dataBase64: big.toString('base64'),
         },
-        { firebaseUid: 'fb-owner' }
+        { firebaseUid: 'owner-1' }
       )
-    ).rejects.toThrow();
+    ).rejects.toThrow('Image must be under 10MB.');
     expect(mockUploadBytes).not.toHaveBeenCalled();
   });
 
@@ -141,7 +150,7 @@ describe('XSS vectors from the review finding', () => {
           'base64'
         ),
       },
-      { firebaseUid: 'fb-owner' }
+      { firebaseUid: 'owner-1' }
     );
     expect(mockUploadBytes).toHaveBeenCalledTimes(1);
   });
@@ -163,7 +172,7 @@ describe('XSS vectors from the review finding', () => {
         contentType: 'image/jpeg',
         dataBase64: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00]).toString('base64'),
       },
-      { firebaseUid: 'fb-owner' }
+      { firebaseUid: 'owner-1' }
     );
     expect(mockUploadBytes).toHaveBeenCalledTimes(1);
   });
