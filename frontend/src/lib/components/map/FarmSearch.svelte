@@ -1,19 +1,40 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import type MapboxGeocoder from '@mapbox/mapbox-gl-geocoder';
+	import type { GeocoderResult } from '@mapbox/mapbox-gl-geocoder';
 	import type { Map as MapboxMap } from 'mapbox-gl';
+
+	import type { PublicMapFarm } from '$lib/types/farm';
+	import { searchFarmsByName } from '$lib/utils/farm-filters';
 
 	import 'mapbox-gl/dist/mapbox-gl.css';
 	import '@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css';
 
 	interface Props {
 		map: MapboxMap | null;
+		/** Farms that can be found by name. */
+		farms: PublicMapFarm[];
+		onSelectFarm: (farm: PublicMapFarm) => void;
 	}
 
-	let { map }: Props = $props();
+	let { map, farms, onSelectFarm }: Props = $props();
+
+	// Leaves room for places below the farms when a search matches both.
+	const MAX_FARM_RESULTS = 5;
+	const MAX_RESULTS = 8;
 
 	let container = $state<HTMLDivElement | null>(null);
 	let geocoder: MapboxGeocoder | null = null;
+
+	/** Matching farms in the geocoder's result format; it lists them above its own places. */
+	function findFarms(search: string): GeocoderResult[] {
+		return searchFarmsByName(farms, search, MAX_FARM_RESULTS).map((farm) => ({
+			id: `farm.${farm.id}`,
+			place_name: `${farm.farm_name}, ${farm.farm_address}`,
+			center: [farm.location.lng, farm.location.lat],
+			properties: { farmId: farm.id }
+		}));
+	}
 
 	$effect(() => {
 		if (!map || !container) return;
@@ -31,15 +52,27 @@
 			.then(([{ default: mapboxgl }, { default: Geocoder }]) => {
 				if (cancelled) return;
 				geocoder?.onRemove();
-				geocoder = new Geocoder({
+				const instance = new Geocoder({
 					accessToken: token,
 					mapboxgl,
 					marker: false,
 					countries: 'us',
 					bbox: [-91.7, 30.1, -88.4, 35.0],
-					placeholder: 'Search Location'
+					placeholder: 'Search farms or locations',
+					limit: MAX_RESULTS,
+					localGeocoder: findFarms
 				});
-				target.appendChild(geocoder.onAdd(activeMap));
+				instance.on('result', ({ result }) => {
+					const farm = farms.find((item) => item.id === result.properties?.farmId);
+					if (!farm) return;
+					// Cleared so the same farm can be searched again. That focuses the input, so
+					// blur it to keep a phone's keyboard from covering the farm.
+					instance.clear();
+					target.querySelector('input')?.blur();
+					onSelectFarm(farm);
+				});
+				geocoder = instance;
+				target.appendChild(instance.onAdd(activeMap));
 			})
 			.catch(() => {
 				// Chunk failed to download; the map still works without location search.

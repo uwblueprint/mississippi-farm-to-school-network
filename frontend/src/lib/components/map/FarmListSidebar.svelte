@@ -115,7 +115,7 @@
 		<div class="farm-map-sidebar__header">
 			<div class="farm-map-sidebar__search-row">
 				<AnnouncementLauncher />
-				<FarmSearch {map} />
+				<FarmSearch {map} {farms} onSelectFarm={handleSelect} />
 			</div>
 
 			<div class="farm-map-sidebar__title-row">
