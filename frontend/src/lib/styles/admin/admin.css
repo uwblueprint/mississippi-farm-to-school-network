@@ -31,7 +31,12 @@
 	gap: 1rem;
 }
 
+.admin-sidebar__home {
+	align-self: flex-start;
+}
+
 .admin-sidebar__logo {
+	display: block;
 	width: 3rem;
 	height: 3rem;
 }

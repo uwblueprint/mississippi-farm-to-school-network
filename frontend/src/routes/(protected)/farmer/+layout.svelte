@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import Sidebar from '$lib/components/Sidebar.svelte';
 	import FarmerMobileHeader from '$lib/components/FarmerMobileHeader.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
@@ -19,6 +20,15 @@
 	);
 	const profileRole = $derived(profile.current ? roleLabel(profile.current.role) : 'Farmer');
 
+	// Admins belong in the admin panel, except on a farm's edit page: they edit farms
+	// on the same page as farmers.
+	let isAdmin = $state(false);
+	$effect(() => {
+		if (isAdmin && !page.route.id?.endsWith('/farms/[id]/edit')) {
+			goto('/admin', { replaceState: true });
+		}
+	});
+
 	// Runs once the (protected) layout has confirmed the user.
 	$effect(() => {
 		const user = session.user;
@@ -29,7 +39,7 @@
 			loadProfile().catch(() => {});
 			resolveUserRole(user)
 				.then((role) => {
-					if (role === 'ADMIN') goto('/admin', { replaceState: true });
+					isAdmin = role === 'ADMIN';
 				})
 				.catch(() => {});
 		});

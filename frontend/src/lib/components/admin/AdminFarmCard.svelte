@@ -6,7 +6,7 @@
 	interface Props {
 		farm: PendingFarmDto;
 		/** Leading status pill, styled by the matching `request-pill--{modifier}` class. */
-		badge: { label: string; modifier: string };
+		badge?: { label: string; modifier: string };
 		/** Right-aligned timestamp text, e.g. "Submitted 2 hours ago". */
 		timestamp: string;
 		/** When set, the whole card is a button that calls this on click. */
@@ -22,9 +22,13 @@
 {#snippet content()}
 	<div class="request-card__meta">
 		<div class="request-card__tags">
-			<span class="request-pill request-pill--{badge.modifier}">{badge.label}</span>
+			{#if badge}
+				<span class="request-pill request-pill--{badge.modifier}">{badge.label}</span>
+			{/if}
 			{#if mapTag}
-				<span class="request-card__dot"></span>
+				{#if badge}
+					<span class="request-card__dot"></span>
+				{/if}
 				<span class="request-pill request-pill--{MAP_TAG_MODIFIER[mapTag]}">
 					{mapTag}
 				</span>

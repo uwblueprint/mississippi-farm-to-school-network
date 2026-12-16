@@ -1,5 +1,13 @@
 import { DEFAULT_FORM_SECTIONS } from '@/constants/defaultForm';
-import { CreateFarmInput, FormQuestionType, FormSection, Role } from '@/types';
+import {
+  CreateFarmInput,
+  FormQuestion,
+  FormQuestionType,
+  FormSection,
+  LockedFormField,
+  Role,
+} from '@/types';
+import { allQuestions } from '@/utilities/formAnswers';
 import { FakeFirestore } from './helpers/fakeFirestore';
 
 let mockFirestoreInstance: FakeFirestore;
@@ -104,24 +112,90 @@ describe('FormService', () => {
     );
   });
 
-  test('saveForm rejects a form missing a locked question', async () => {
-    const sections = DEFAULT_FORM_SECTIONS.map((section) => ({
+  const without = (id: string) =>
+    DEFAULT_FORM_SECTIONS.map((section) => ({
       ...section,
-      questions: section.questions.filter((question) => question.id !== 'county'),
+      questions: section.questions.filter((question) => question.id !== id),
     }));
-    await expect(forms.saveForm('admin-1', 'v1', sections)).rejects.toThrow('County');
-  });
-
-  test('saveForm ignores edits to a locked question', async () => {
-    const sections = DEFAULT_FORM_SECTIONS.map((section) => ({
+  const withEdit = (id: string, edit: Partial<FormQuestion>) =>
+    DEFAULT_FORM_SECTIONS.map((section) => ({
       ...section,
       questions: section.questions.map((question) =>
-        question.id === 'farm_name' ? { ...question, label: 'Renamed', required: false } : question
+        question.id === id ? { ...question, ...edit } : question
       ),
     }));
-    const saved = await forms.saveForm('admin-1', 'v1', sections);
-    const farmName = saved.sections[0].questions.find((question) => question.id === 'farm_name');
-    expect(farmName).toMatchObject({ label: 'Farm Name', required: true });
+
+  test.each([
+    ['farm_name', 'Farm Name'],
+    ['farm_address', 'Farm address'],
+    ['primary_email', 'Email Address'],
+  ])('saveForm rejects a form missing %s, which every farm needs', async (id, label) => {
+    await expect(forms.saveForm('admin-1', 'v1', without(id))).rejects.toThrow(label);
+  });
+
+  test('saveForm keeps the wording of a locked question but not a change to its field', async () => {
+    const saved = await forms.saveForm(
+      'admin-1',
+      'v1',
+      withEdit('farm_name', {
+        label: 'Business name',
+        helpText: 'As on your sign',
+        required: false,
+      })
+    );
+    expect(allQuestions(saved.sections).find((q) => q.id === 'farm_name')).toMatchObject({
+      label: 'Business name',
+      helpText: 'As on your sign',
+      required: true,
+      type: FormQuestionType.LOCKED,
+      lockedField: 'FARM_NAME',
+    });
+    await expect(
+      forms.saveForm(
+        'admin-1',
+        saved.id,
+        withEdit('farm_name', { lockedField: LockedFormField.COUNTY })
+      )
+    ).rejects.toThrow('not a locked question');
+  });
+
+  test('farms can be created without a farm number once the form drops it', async () => {
+    const blank = { ...baseInput, usda_farm_id: ' ' };
+    await expect(farms.createFarm('owner-1', blank)).rejects.toThrow('Farm Number');
+
+    const form = await forms.saveForm('admin-1', 'v1', without('usda_farm_id'));
+    const first = await farms.createFarm('owner-1', { ...blank, formVersionId: form.id });
+    await farms.createFarm('owner-2', { ...blank, formVersionId: form.id });
+    expect(first.usda_farm_id).toBe('');
+
+    // An admin can fill in the number later, and clearing it frees it for another farm.
+    await farms.updateFarm(first.id, { usda_farm_id: 'usda-9' }, true);
+    const taken = { ...baseInput, formVersionId: form.id, usda_farm_id: 'usda-9' };
+    await expect(farms.createFarm('owner-3', taken)).rejects.toThrow('already exists');
+    await farms.updateFarm(first.id, { usda_farm_id: '' }, true);
+    await expect(farms.createFarm('owner-3', taken)).resolves.toMatchObject({
+      usda_farm_id: 'usda-9',
+    });
+  });
+
+  test('a question whose answer type changed still fills its farm field', async () => {
+    const form = await forms.saveForm(
+      'admin-1',
+      'v1',
+      withEdit('website', {
+        type: FormQuestionType.CHECKBOX,
+        options: [
+          { id: 'a', label: 'One' },
+          { id: 'b', label: 'Two' },
+        ],
+      })
+    );
+    const farm = await farms.createFarm('owner-1', {
+      ...baseInput,
+      formVersionId: form.id,
+      answers: { ...baseInput.answers, website: ['a', 'b'] },
+    });
+    expect(farm.website).toBe('One, Two');
   });
 
   test('saveForm rejects a condition on a choice that does not exist', async () => {

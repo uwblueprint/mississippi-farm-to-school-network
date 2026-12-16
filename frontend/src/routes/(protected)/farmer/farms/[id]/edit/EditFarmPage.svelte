@@ -14,6 +14,7 @@
 	import { IMAGE_ACCEPT, MAX_UPLOAD_LABEL } from '$lib/fileDrop';
 	import { preparePhotos } from '$lib/utils/prepare-photo';
 	import { formModelToUpdateInput } from '$lib/farmMapping';
+	import { profile } from '$lib/state/profile.svelte';
 	import { uploadFarmPhoto } from '$lib/utils/farm-image-upload';
 	import type { FormAnswers, FormQuestion } from '$lib/types/form';
 	import {
@@ -73,6 +74,7 @@
 	// --- Form state ---------------------------------------------------------
 	// The locked farm fields, seeded from the loader (farmToFormModel).
 	const farm = $state({ ...data.form });
+	const isAdmin = $derived(profile.current?.role === 'ADMIN');
 
 	// Every other question comes from the farm's own form version, not the latest
 	// one. Text and number answers are held as strings; answersPayload converts them.
@@ -190,7 +192,7 @@
 		saving = true;
 		const resubmitting = data.status === 'REJECTED';
 		try {
-			const input = formModelToUpdateInput(farm, shownAnswers);
+			const input = formModelToUpdateInput(farm, shownAnswers, isAdmin);
 			await gqlClient(resubmitting ? RESUBMIT_FARM : UPDATE_FARM, { id: farmId, input });
 		} catch (err) {
 			actionError = err instanceof Error ? err.message : 'Save failed.';
@@ -446,15 +448,23 @@
 					{#if question.type === 'LOCKED'}
 						<div class="question" class:question--half={isHalfWidth(question)}>
 							{#if question.lockedField === 'USDA_FARM_ID'}
-								<TextInput size="lg" label={question.label} value={farm.readableId} readonly />
+								{#if isAdmin}
+									<TextInput
+										size="lg"
+										label={displayLabel(question)}
+										bind:value={farm.readableId}
+									/>
+								{:else}
+									<TextInput size="lg" label={question.label} value={farm.readableId} readonly />
+								{/if}
 							{:else if question.lockedField === 'FARM_NAME'}
 								<TextInput size="lg" label={question.label} bind:value={farm.name} />
 							{:else if question.lockedField === 'FARM_ADDRESS'}
 								<TextInput size="lg" label={question.label} bind:value={farm.address} />
 							{:else if question.lockedField === 'COUNTY'}
-								<TextInput size="lg" label={question.label} bind:value={farm.county} />
+								<TextInput size="lg" label={displayLabel(question)} bind:value={farm.county} />
 							{:else if question.lockedField === 'PRIMARY_PHONE'}
-								<TextInput size="lg" label={question.label} bind:value={farm.phone} />
+								<TextInput size="lg" label={displayLabel(question)} bind:value={farm.phone} />
 							{:else if question.lockedField === 'PRIMARY_EMAIL'}
 								<TextInput size="lg" label={question.label} bind:value={farm.email} />
 							{/if}

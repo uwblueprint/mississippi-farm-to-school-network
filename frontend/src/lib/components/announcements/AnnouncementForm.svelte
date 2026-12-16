@@ -372,12 +372,14 @@
 
 	<div class="form-body">
 		<section class="form-section">
-			<h2 class="section-heading">Message</h2>
+			<h2 class="section-heading" id="message-label">Message</h2>
 			<div class="message-box">
 				<div class="message-field">
-					<span class="message-label" id="message-label">Message</span>
 					<div
 						class="message-input"
+						class:message-input--empty={messageText.length === 0}
+						data-placeholder="Click here to write your announcement…"
+						aria-placeholder="Click here to write your announcement…"
 						bind:this={editorEl}
 						contenteditable="true"
 						role="textbox"
@@ -612,14 +614,6 @@
 		flex: 1;
 	}
 
-	.message-label {
-		font-family: var(--type-c1-font);
-		font-weight: var(--type-c1-weight);
-		font-size: var(--type-c1-size);
-		line-height: 1rem;
-		color: #000000;
-	}
-
 	.message-input {
 		flex: 1;
 		width: 100%;
@@ -629,6 +623,17 @@
 		line-height: 1.5rem;
 		color: #000000;
 		outline: none;
+		cursor: text;
+	}
+
+	.message-input--empty::before {
+		content: attr(data-placeholder);
+		color: var(--color-neutral-500);
+		pointer-events: none;
+	}
+
+	.message-box:focus-within {
+		border-color: var(--mfsn-primary-500);
 	}
 
 	:global(::highlight(link-target)) {

@@ -16,7 +16,7 @@
 <MobileNavMenu
 	items={FARMER_NAV_ITEMS}
 	logoSrc={logo}
-	homeHref="/farmer/farms"
+	homeHref="/farms"
 	{profileName}
 	{profileRole}
 	profileHref="/farmer/settings"

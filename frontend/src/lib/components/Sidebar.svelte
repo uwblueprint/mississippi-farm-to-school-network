@@ -48,9 +48,9 @@
 
 <aside class="sidebar">
 	<div class="sidebar__top">
-		<div class="sidebar__logo">
-			<img src={logoSrc} alt="Mississippi Farm to School Network" />
-		</div>
+		<a class="sidebar__logo" href="/farms" aria-label="Go to the farm map">
+			<img src={logoSrc} alt="" />
+		</a>
 
 		<hr class="sidebar__divider" />
 
@@ -106,6 +106,10 @@
 		align-self: stretch;
 		gap: 16px;
 		min-width: 0;
+	}
+
+	.sidebar__logo {
+		align-self: flex-start;
 	}
 
 	.sidebar__logo img {

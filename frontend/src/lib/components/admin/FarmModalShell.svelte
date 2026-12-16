@@ -71,7 +71,7 @@
 			error: 'Failed to archive farm.',
 			mutation: ARCHIVE_FARM_MUTATION,
 			toastTitle: (name) => `${name} has been archived!`,
-			toastMessage: 'The farm has been moved to Deleted & Archived Farms.',
+			toastMessage: 'The farm has been moved to Archived + Changes Requested.',
 			failTitle: 'Archive Failed',
 			failMessage: 'There was an issue archiving this farm. Please try again.'
 		},
@@ -82,7 +82,7 @@
 			error: 'Failed to delete farm.',
 			mutation: DELETE_FARM_MUTATION,
 			toastTitle: (name) => `${name} has been deleted!`,
-			toastMessage: 'You can restore it later from Deleted & Archived Farms.',
+			toastMessage: 'You can restore it later from Archived + Changes Requested.',
 			failTitle: 'Delete Failed',
 			failMessage: 'There was an issue deleting this farm. Please try again.'
 		}
@@ -262,10 +262,11 @@
 		{#snippet body()}
 			{#if action === 'archive'}
 				This will hide <strong>{farmName}</strong> from the Farm Fresh Map and {removalContext}, and
-				stop its owner from editing it. You can unarchive it later from Deleted & Archived Farms.
+				stop its owner from editing it. You can unarchive it later from Archived + Changes
+				Requested.
 			{:else}
 				This will remove <strong>{farmName}</strong> from the Farm Fresh Map and {removalContext}.
-				You can restore it later from Deleted & Archived Farms.
+				You can restore it later from Archived + Changes Requested.
 			{/if}
 		{/snippet}
 	</ConfirmDialog>

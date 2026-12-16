@@ -1,6 +1,7 @@
 import { UserInputError } from 'apollo-server';
-import { LOCKED_QUESTIONS } from '@/constants/defaultForm';
+import { ESSENTIAL_FIELDS, LOCKED_QUESTIONS } from '@/constants/defaultForm';
 import {
+  CreateFarmInput,
   FormAnswers,
   FormAnswerValue,
   FormQuestion,
@@ -78,8 +79,8 @@ function text(value: unknown, field: string, required = false): string | null {
 
 /**
  * Checks a form an admin is publishing and returns it in canonical form. Locked
- * questions are replaced by their fixed definitions, so they can never be
- * changed or dropped.
+ * questions keep the admin's wording, but always fill the same farm field. The ones
+ * in ESSENTIAL_FIELDS stay required and can't be dropped.
  */
 const PHOTOS_QUESTION_ID = LOCKED_QUESTIONS[LockedFormField.PHOTOS].id;
 
@@ -135,8 +136,20 @@ export function normalizeFormSections(input: FormSection[]): FormSection[] {
         if (!locked || input.lockedField !== locked.lockedField) {
           throw new UserInputError(`Question "${input.id}" is not a locked question.`);
         }
-        seen.set(locked.id, locked);
-        return locked;
+        const label = text(input.label, 'Question label', true)!;
+        const field = locked.lockedField!;
+        const question: FormQuestion = {
+          ...locked,
+          label,
+          // Photos are uploaded after the farm is created, so they can't be required.
+          required:
+            ESSENTIAL_FIELDS.has(field) ||
+            (field !== LockedFormField.PHOTOS && Boolean(input.required)),
+          placeholder: text(input.placeholder, `"${label}" placeholder`),
+          helpText: text(input.helpText, `"${label}" help text`),
+        };
+        seen.set(question.id, question);
+        return question;
       }
 
       const label = text(input.label, 'Question label', true)!;
@@ -191,7 +204,9 @@ export function normalizeFormSections(input: FormSection[]): FormSection[] {
     return { id: section.id, title: text(section.title, 'Section title', true)!, questions };
   });
 
-  const missing = Object.values(LOCKED_QUESTIONS).filter((question) => !seen.has(question.id));
+  const missing = [...ESSENTIAL_FIELDS]
+    .map((field) => LOCKED_QUESTIONS[field])
+    .filter((question) => !seen.has(question.id));
   if (missing.length > 0) {
     throw new UserInputError(`The form must keep: ${missing.map((q) => q.label).join(', ')}.`);
   }
@@ -277,17 +292,38 @@ export function validateAnswers(sections: FormSection[], answers: unknown): Form
   return cleaned;
 }
 
+/** Rejects a new farm that leaves out a farm field the form requires. */
+export function checkLockedFields(sections: FormSection[], input: CreateFarmInput): void {
+  const values: Partial<Record<LockedFormField, string>> = {
+    [LockedFormField.USDA_FARM_ID]: input.usda_farm_id,
+    [LockedFormField.FARM_NAME]: input.farm_name,
+    [LockedFormField.FARM_ADDRESS]: input.farm_address,
+    [LockedFormField.COUNTY]: input.county,
+    [LockedFormField.PRIMARY_PHONE]: input.primary_phone,
+    [LockedFormField.PRIMARY_EMAIL]: input.primary_email,
+  };
+  const missing = allQuestions(sections).filter(
+    ({ required, lockedField }) =>
+      required && lockedField && lockedField in values && !values[lockedField]?.trim()
+  );
+  if (missing.length > 0) {
+    throw new UserInputError(`Please answer: ${missing.map((q) => q.label).join(', ')}`);
+  }
+}
+
 /** Copies the answers that back farm fields onto those fields. Checkbox fields store option labels. */
 export function legacyFarmFields(sections: FormSection[], answers: FormAnswers): LegacyFarmFields {
   const questions = allQuestions(sections);
   const labelsOf = (id: string) => {
     const value = answers[id];
     const options = questions.find((question) => question.id === id)?.options ?? [];
-    return Array.isArray(value)
-      ? value.map((optionId) => options.find((o) => o.id === optionId)?.label ?? optionId)
-      : [];
+    if (Array.isArray(value)) {
+      return value.map((optionId) => options.find((o) => o.id === optionId)?.label ?? optionId);
+    }
+    return isEmptyAnswer(value) ? [] : [String(value)];
   };
-  const textOf = (id: string) => (typeof answers[id] === 'string' ? (answers[id] as string) : null);
+  // Admins can change a question's answer type, so a text field may get choices or a number.
+  const textOf = (id: string) => labelsOf(id).join(', ') || null;
 
   const social_media: Record<string, string> = {};
   for (const [questionId, key] of Object.entries(SOCIAL_QUESTIONS)) {

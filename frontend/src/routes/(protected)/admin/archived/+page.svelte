@@ -80,13 +80,13 @@
 </script>
 
 <svelte:head>
-	<title>Deleted & Archived Farms | Admin</title>
+	<title>Archived + Changes Requested | Admin</title>
 </svelte:head>
 
 <main class="admin-page">
 	<div class="admin-page__inner">
 		<header class="admin-page__header">
-			<h1 class="admin-page__title">Deleted & Archived Farms</h1>
+			<h1 class="admin-page__title">Archived + Changes Requested</h1>
 			<span class="admin-page__count">{counts.ALL}</span>
 		</header>
 
@@ -112,7 +112,7 @@
 				{#each visibleFarms as item (item.farm.id)}
 					<AdminFarmCard
 						farm={item.farm}
-						badge={REMOVED_FARM_BADGE[item.kind]}
+						badge={item.kind === 'ARCHIVED' ? undefined : REMOVED_FARM_BADGE[item.kind]}
 						timestamp={removedFarmTimestamp(item)}
 						onSelect={() => (selected = item)}
 					/>

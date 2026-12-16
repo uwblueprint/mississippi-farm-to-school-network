@@ -14,7 +14,7 @@
 		{ href: '/admin/farms', label: 'Farms' },
 		{ href: '/admin/announcements', label: 'Manage Announcements' },
 		{ href: '/admin/form', label: 'Farmer Form' },
-		{ href: '/admin/archived', label: 'Deleted & Archived Farms' },
+		{ href: '/admin/archived', label: 'Archived + Changes Requested' },
 		{ href: '/admin/analytics', label: 'Analytics' }
 	];
 
@@ -25,11 +25,9 @@
 
 <aside class="admin-sidebar">
 	<div class="admin-sidebar__top">
-		<img
-			class="admin-sidebar__logo"
-			src={mfsnLogo}
-			alt="Mississippi Farm to School Network's logo"
-		/>
+		<a class="admin-sidebar__home" href="/farms" aria-label="Go to the farm map">
+			<img class="admin-sidebar__logo" src={mfsnLogo} alt="" />
+		</a>
 		<hr class="admin-sidebar__divider" />
 		<nav class="admin-sidebar__nav" aria-label="Admin">
 			{#each NAV_ITEMS as item (item.href)}
