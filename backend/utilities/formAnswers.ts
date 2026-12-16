@@ -14,6 +14,15 @@ const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const URL_PATTERN = /^(https?:\/\/)?([\w-]+\.)+[\w-]{2,}(\/[^\s]*)?$/i;
 const MAX_TEXT_LENGTH = 5000;
 
+/**
+ * Adds https:// to a link typed without a protocol (e.g. "example.com"). Saved without
+ * one, the link is treated by browsers as a page on our own site.
+ */
+export function withProtocol(url: string): string {
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
 // Questions whose answers are also copied onto the farm's own fields, because
 // the map filters, farm pages and admin table read those fields. Their ids are
 // the field names (see DEFAULT_FORM_SECTIONS).
@@ -255,10 +264,9 @@ function cleanAnswer(question: FormQuestion, value: unknown): FormAnswerValue {
     }
     default: {
       const answer = text(value, label);
-      if (question.type === FormQuestionType.URL && answer && !URL_PATTERN.test(answer)) {
-        throw new UserInputError(`${label} must be a valid URL.`);
-      }
-      return answer;
+      if (question.type !== FormQuestionType.URL || !answer) return answer;
+      if (!URL_PATTERN.test(answer)) throw new UserInputError(`${label} must be a valid URL.`);
+      return withProtocol(answer);
     }
   }
 }

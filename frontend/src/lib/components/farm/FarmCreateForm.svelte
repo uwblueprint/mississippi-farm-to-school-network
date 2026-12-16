@@ -25,6 +25,8 @@
 		placeholderFor,
 		toggleOption
 	} from '$lib/utils/form-answers';
+	import { LinkChecks } from '$lib/state/link-check.svelte';
+	import LinkCheckStatus from '$lib/components/farm/LinkCheckStatus.svelte';
 
 	interface FormUser {
 		email?: string;
@@ -92,6 +94,15 @@
 	let showLeaveModal = $state(false);
 	let allowLeave = $state(false);
 	let pendingUrl = $state<URL | null>(null);
+	const linkChecks = new LinkChecks();
+
+	function handleAnswerBlur(question: FormQuestion) {
+		touched[question.id] = true;
+		// Only check that a link loads once it's formatted like one.
+		if (question.type === 'URL' && !questionErrors[question.id]) {
+			void linkChecks.check(question.id, textAnswer(question));
+		}
+	}
 
 	onMount(() => {
 		// When the layout auth bypass is active, still prefill from the Firebase session.
@@ -585,12 +596,14 @@
 					placeholder={placeholderFor(question)}
 					value={textAnswer(question)}
 					oninput={(e) => (answers[question.id] = e.currentTarget.value)}
-					onblur={() => (touched[question.id] = true)}
+					onblur={() => handleAnswerBlur(question)}
 				/>
 			{/if}
 		{/if}
 		{#if invalid}
 			<span class="error-text">{questionErrors[question.id]}</span>
+		{:else if question.type === 'URL'}
+			<LinkCheckStatus status={linkChecks.statusFor(question.id, textAnswer(question))} />
 		{/if}
 	</div>
 {/snippet}

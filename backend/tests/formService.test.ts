@@ -310,7 +310,7 @@ describe('FormService', () => {
         { answers: { ...baseInput.answers, social_facebook: 'fb.com/farm' } },
         false
       );
-      expect(updated.social_media).toEqual({ youtube: 'farm-tv', facebook: 'fb.com/farm' });
+      expect(updated.social_media).toEqual({ youtube: 'farm-tv', facebook: 'https://fb.com/farm' });
     });
   });
 

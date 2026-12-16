@@ -1,6 +1,9 @@
 {
   "name": "mfsn",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "dev": "tsx --watch src/index.ts",
     "start": "node build/src/index.js",
@@ -29,6 +32,7 @@
     "nodemailer": "^8.0.1",
     "pg": "^8.18.0",
     "react": "^19.2.8",
+    "request-filtering-agent": "^3.3.1",
     "sequelize": "^6.37.8",
     "sequelize-typescript": "^2.1.6",
     "ts-node": "^10.9.2",

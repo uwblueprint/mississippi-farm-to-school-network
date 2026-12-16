@@ -92,6 +92,11 @@ const formType = gql`
   type Query {
     "The farmer form new farms are submitted with."
     publishedForm: FormVersionDTO!
+    """
+    The link that loads (2xx/3xx), or null if none does. A link typed without a protocol
+    is tried with https://, then http://.
+    """
+    checkUrl(url: String!): String
   }
 
   type Mutation {

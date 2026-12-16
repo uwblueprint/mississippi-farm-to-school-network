@@ -125,7 +125,7 @@ export const DEFAULT_FORM_SECTIONS: FormSection[] = [
       }),
       question({
         id: 'social_facebook',
-        type: FormQuestionType.TEXT,
+        type: FormQuestionType.URL,
         label: 'Facebook',
         placeholder: 'e.g. facebook.com/twobrooksfarm',
       }),
