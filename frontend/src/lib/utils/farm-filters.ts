@@ -133,6 +133,38 @@ export function filterFarms(
 const byName = (a: PublicMapFarm, b: PublicMapFarm) =>
 	a.farm_name.localeCompare(b.farm_name, undefined, { sensitivity: 'base' });
 
+/** Ignores case, accents and punctuation, so "belles barn" finds "Belle's Barn". */
+function normalizeForSearch(text: string): string {
+	return text
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f'’]/g, '')
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}]+/gu, ' ')
+		.trim();
+}
+
+/** Farms whose name contains every searched word; names starting with the search come first. */
+export function searchFarmsByName(
+	farms: PublicMapFarm[],
+	search: string,
+	limit: number
+): PublicMapFarm[] {
+	const query = normalizeForSearch(search);
+	if (!query) return [];
+
+	const words = query.split(' ');
+	const startsWithQuery = (farm: PublicMapFarm) =>
+		normalizeForSearch(farm.farm_name).startsWith(query);
+
+	return farms
+		.filter((farm) => {
+			const name = normalizeForSearch(farm.farm_name);
+			return words.every((word) => name.includes(word));
+		})
+		.sort((a, b) => Number(startsWithQuery(b)) - Number(startsWithQuery(a)) || byName(a, b))
+		.slice(0, limit);
+}
+
 function milesFrom(userCoords: FarmLocation, farm: PublicMapFarm): number {
 	const location = farm.location;
 	if (!location || !Number.isFinite(location.lat) || !Number.isFinite(location.lng)) {

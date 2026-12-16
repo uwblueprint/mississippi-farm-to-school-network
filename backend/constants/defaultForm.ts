@@ -51,7 +51,7 @@ const locked = (
     ...fields,
   });
 
-/** The fixed questions every form version must contain, in their canonical form. */
+/** The questions that fill a farm's own fields instead of its answers, as the form first had them. */
 export const LOCKED_QUESTIONS: Record<LockedFormField, FormQuestion> = {
   [LockedFormField.USDA_FARM_ID]: locked(LockedFormField.USDA_FARM_ID, 'Farm Number', {
     placeholder: 'e.g. 32486126374',
@@ -77,6 +77,13 @@ export const LOCKED_QUESTIONS: Record<LockedFormField, FormQuestion> = {
       'Optional: Upload photos of your farm, operations, and/or products here for people to see when they look at your farm up to 10 pics! Click a photo to make it your cover photo on the dashboard view.',
   }),
 };
+
+/** Every farm needs these (its name, map pin and approval emails), so they stay on the form, required. */
+export const ESSENTIAL_FIELDS: ReadonlySet<LockedFormField> = new Set([
+  LockedFormField.FARM_NAME,
+  LockedFormField.FARM_ADDRESS,
+  LockedFormField.PRIMARY_EMAIL,
+]);
 
 const DELIVERY_AVAILABLE = 'Delivery Available';
 

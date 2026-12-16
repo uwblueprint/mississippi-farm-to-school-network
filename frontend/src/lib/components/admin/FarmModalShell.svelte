@@ -5,7 +5,7 @@
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import { gqlClient } from '$lib/graphqlClient';
 	import { showToast } from '$lib/state/toast.svelte';
-	import { ARCHIVE_FARM_MUTATION, DELETE_FARM_MUTATION } from '$lib/utils/pending-request-adapter';
+	import { ARCHIVE_FARM_MUTATION } from '$lib/utils/pending-request-adapter';
 
 	interface Props {
 		farmId: string;
@@ -14,9 +14,9 @@
 		titleId: string;
 		/** Path to return to after editing the farm. */
 		returnTo: string;
-		/** Where the farm is removed from, e.g. "the farms list" or "the pending queue". */
+		/** Where archiving hides the farm, besides the map, e.g. "the farms list" or "the pending queue". */
 		removalContext: string;
-		/** Shows the "more options" (Edit / Delete) menu. */
+		/** Shows the "more options" (Edit / Archive) menu. */
 		showMenu?: boolean;
 		/** Disables the "more options" menu button (e.g. while data is still loading). */
 		menuDisabled?: boolean;
@@ -27,7 +27,7 @@
 		/** Marks the dialog as busy while its content is still loading. */
 		busy?: boolean;
 		onClose: () => void;
-		/** Called after the farm is archived or deleted so the parent can refresh its list. */
+		/** Called after the farm is archived so the parent can refresh its list. */
 		onRemoved?: (farmId: string) => void;
 		children: Snippet;
 	}
@@ -48,50 +48,10 @@
 		children
 	}: Props = $props();
 
-	type RemovalAction = 'archive' | 'delete';
-
-	const REMOVAL_COPY: Record<
-		RemovalAction,
-		{
-			title: string;
-			label: string;
-			pending: string;
-			error: string;
-			mutation: string;
-			toastTitle: (name: string) => string;
-			toastMessage: string;
-			failTitle: string;
-			failMessage: string;
-		}
-	> = {
-		archive: {
-			title: 'Archive this farm?',
-			label: 'Archive',
-			pending: 'Archiving…',
-			error: 'Failed to archive farm.',
-			mutation: ARCHIVE_FARM_MUTATION,
-			toastTitle: (name) => `${name} has been archived!`,
-			toastMessage: 'The farm has been moved to Deleted & Archived Farms.',
-			failTitle: 'Archive Failed',
-			failMessage: 'There was an issue archiving this farm. Please try again.'
-		},
-		delete: {
-			title: 'Delete this farm?',
-			label: 'Delete',
-			pending: 'Deleting…',
-			error: 'Failed to delete farm.',
-			mutation: DELETE_FARM_MUTATION,
-			toastTitle: (name) => `${name} has been deleted!`,
-			toastMessage: 'You can restore it later from Deleted & Archived Farms.',
-			failTitle: 'Delete Failed',
-			failMessage: 'There was an issue deleting this farm. Please try again.'
-		}
-	};
-
 	let menuOpen = $state(false);
-	let confirmAction = $state<RemovalAction | null>(null);
-	let removing = $state(false);
-	let removeError = $state<string | null>(null);
+	let confirmOpen = $state(false);
+	let archiving = $state(false);
+	let archiveError = $state<string | null>(null);
 	let menuRoot = $state<HTMLDivElement | null>(null);
 
 	// Body scroll lock + Escape.
@@ -100,7 +60,7 @@
 		document.body.style.overflow = 'hidden';
 
 		function onKeydown(event: KeyboardEvent) {
-			if (event.key !== 'Escape' || blockClose || removing || confirmAction) return;
+			if (event.key !== 'Escape' || blockClose || archiving || confirmOpen) return;
 			if (menuOpen) {
 				menuOpen = false;
 				return;
@@ -116,7 +76,7 @@
 	});
 
 	function handleBackdropClick(event: MouseEvent) {
-		if (blockClose || removing || confirmAction) return;
+		if (blockClose || archiving || confirmOpen) return;
 		if (event.target === event.currentTarget) onClose();
 	}
 
@@ -138,29 +98,36 @@
 		void goto(`/farmer/farms/${farmId}/edit?returnTo=${encodeURIComponent(returnTo)}`);
 	}
 
-	function openConfirm(action: RemovalAction) {
+	function openConfirm() {
 		menuOpen = false;
-		confirmAction = action;
+		confirmOpen = true;
 	}
 
-	async function handleConfirmRemoval(action: RemovalAction) {
-		if (removing) return;
-		removing = true;
-		removeError = null;
-		const copy = REMOVAL_COPY[action];
+	async function handleConfirmArchive() {
+		if (archiving) return;
+		archiving = true;
+		archiveError = null;
 
 		try {
-			await gqlClient(copy.mutation, { id: farmId });
-			confirmAction = null;
-			showToast('success', copy.toastMessage, copy.toastTitle(farmName));
+			await gqlClient(ARCHIVE_FARM_MUTATION, { id: farmId });
+			confirmOpen = false;
+			showToast(
+				'success',
+				'The farm has been moved to Archived & Changes Requested.',
+				`${farmName} has been archived!`
+			);
 			onRemoved?.(farmId);
 			onClose();
 		} catch (error) {
-			confirmAction = null;
-			removeError = error instanceof Error ? error.message : copy.error;
-			showToast('error', copy.failMessage, copy.failTitle);
+			confirmOpen = false;
+			archiveError = error instanceof Error ? error.message : 'Failed to archive farm.';
+			showToast(
+				'error',
+				'There was an issue archiving this farm. Please try again.',
+				'Archive Failed'
+			);
 		} finally {
-			removing = false;
+			archiving = false;
 		}
 	}
 </script>
@@ -208,19 +175,9 @@
 									type="button"
 									class="farm-request-modal__menu-item"
 									role="menuitem"
-									onclick={() => openConfirm('archive')}
+									onclick={openConfirm}
 								>
 									Archive
-								</button>
-							</li>
-							<li role="presentation">
-								<button
-									type="button"
-									class="farm-request-modal__menu-item farm-request-modal__menu-item--danger"
-									role="menuitem"
-									onclick={() => openConfirm('delete')}
-								>
-									Delete
 								</button>
 							</li>
 						</ul>
@@ -239,34 +196,27 @@
 			</button>
 		</div>
 
-		{#if removeError}
-			<p class="review-application-card__error">{removeError}</p>
+		{#if archiveError}
+			<p class="review-application-card__error">{archiveError}</p>
 		{/if}
 
 		{@render children()}
 	</div>
 </div>
 
-{#if confirmAction}
-	{@const action = confirmAction}
-	{@const copy = REMOVAL_COPY[action]}
+{#if confirmOpen}
 	<ConfirmDialog
-		title={copy.title}
-		confirmLabel={removing ? copy.pending : copy.label}
-		tone={action === 'delete' ? 'danger' : 'primary'}
-		onconfirm={() => void handleConfirmRemoval(action)}
+		title="Archive this farm?"
+		confirmLabel={archiving ? 'Archiving…' : 'Archive'}
+		tone="primary"
+		onconfirm={() => void handleConfirmArchive()}
 		oncancel={() => {
-			if (!removing) confirmAction = null;
+			if (!archiving) confirmOpen = false;
 		}}
 	>
 		{#snippet body()}
-			{#if action === 'archive'}
-				This will hide <strong>{farmName}</strong> from the Farm Fresh Map and {removalContext}, and
-				stop its owner from editing it. You can unarchive it later from Deleted & Archived Farms.
-			{:else}
-				This will remove <strong>{farmName}</strong> from the Farm Fresh Map and {removalContext}.
-				You can restore it later from Deleted & Archived Farms.
-			{/if}
+			This will hide <strong>{farmName}</strong> from the Farm Fresh Map and {removalContext}, and
+			stop its owner from editing it. You can unarchive it later from Archived & Changes Requested.
 		{/snippet}
 	</ConfirmDialog>
 {/if}

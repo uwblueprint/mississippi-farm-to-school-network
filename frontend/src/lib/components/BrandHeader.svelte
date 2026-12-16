@@ -17,7 +17,9 @@
 </script>
 
 <div class="brand-header">
-	<img class="logo" src={logoSrc} alt={logoAlt} />
+	<a class="home" href="/farms" aria-label="Go to the farm map">
+		<img class="logo" src={logoSrc} alt={logoAlt} />
+	</a>
 	{#if title}
 		<p class="title">{title}</p>
 	{/if}
@@ -35,7 +37,12 @@
 		text-align: center;
 	}
 
+	.home {
+		display: block;
+	}
+
 	.logo {
+		display: block;
 		width: 6.25rem; /* 100px */
 		height: 6.25rem;
 	}

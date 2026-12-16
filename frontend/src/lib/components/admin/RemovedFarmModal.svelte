@@ -107,7 +107,7 @@
 	farmName={farm.farm_name}
 	titleId="removed-farm-modal-title"
 	returnTo="/admin/archived"
-	removalContext="the deleted & archived list"
+	removalContext="the archived & changes requested list"
 	showMenu={false}
 	closeDisabled={busy}
 	blockClose={busy || confirmDeleteOpen}
@@ -117,8 +117,10 @@
 		<div class="farm-request-modal__columns">
 			<div class="farm-request-modal__details">
 				<div class="farm-request-modal__meta">
-					<span class="request-pill request-pill--{badge.modifier}">{badge.label}</span>
-					<span class="request-card__dot"></span>
+					{#if isDeleted}
+						<span class="request-pill request-pill--{badge.modifier}">{badge.label}</span>
+						<span class="request-card__dot"></span>
+					{/if}
 					<span class="farm-request-modal__submitted">{removedFarmTimestamp(item)}</span>
 				</div>
 

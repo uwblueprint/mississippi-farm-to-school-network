@@ -60,6 +60,7 @@ import {
   LegacyFarmFields,
   allQuestions,
   answersFromLegacyFields,
+  checkLockedFields,
   legacyFarmFields,
   validateAnswers,
 } from '@/utilities/formAnswers';
@@ -264,14 +265,15 @@ class FarmService implements IFarmService {
     if (input.formVersionId !== form.id) {
       throw new UserInputError(STALE_FARM_FORM_MESSAGE);
     }
+    checkLockedFields(form.sections, input);
     return { form, answers: validateAnswers(form.sections, input.answers) };
   }
 
   async assertCanCreateFarm(input: CreateFarmInput): Promise<void> {
     await this.checkNewFarmAnswers(input);
 
-    const usdaIdSnap = await this.farmUsdaIds().doc(input.usda_farm_id).get();
-    if (usdaIdSnap.exists) {
+    const usdaId = input.usda_farm_id.trim();
+    if (usdaId && (await this.farmUsdaIds().doc(usdaId).get()).exists) {
       throw new Error('Farm with that USDA farm ID already exists.');
     }
   }
@@ -310,9 +312,10 @@ class FarmService implements IFarmService {
 
       const id = newId();
       const now = new Date().toISOString();
+      const usdaId = input.usda_farm_id.trim();
       const data: FarmDoc = {
         owner_user_id: ownerUserId,
-        usda_farm_id: input.usda_farm_id,
+        usda_farm_id: usdaId,
         farm_name: input.farm_name,
         primary_phone: input.primary_phone,
         primary_email: input.primary_email,
@@ -333,18 +336,18 @@ class FarmService implements IFarmService {
         updatedAt: now,
       };
 
-      const usdaIdRef = this.farmUsdaIds().doc(input.usda_farm_id);
+      // Blank when the form doesn't ask for a farm number, so there's nothing to keep unique.
+      const usdaIdRef = usdaId ? this.farmUsdaIds().doc(usdaId) : null;
       try {
         await getFirestore().runTransaction(async (tx) => {
-          const usdaIdSnap = await tx.get(usdaIdRef);
-          if (usdaIdSnap.exists) {
+          if (usdaIdRef && (await tx.get(usdaIdRef)).exists) {
             throw new Error('Farm with that USDA farm ID already exists.');
           }
           // Re-checked here so a form published after the check above can't be skipped.
           if ((await formService.getPublishedForm(tx)).id !== form.id) {
             throw new UserInputError(STALE_FARM_FORM_MESSAGE);
           }
-          tx.create(usdaIdRef, { farm_id: id });
+          if (usdaIdRef) tx.create(usdaIdRef, { farm_id: id });
           tx.set(this.farms().doc(id), data);
         });
       } catch (error: unknown) {
@@ -531,10 +534,9 @@ class FarmService implements IFarmService {
         }
 
         // Firestore transactions need every read before the first write.
-        const movesUsdaId = Boolean(
-          updateValues.usda_farm_id && updateValues.usda_farm_id !== farm.usda_farm_id
-        );
-        const newUsdaRef = movesUsdaId ? this.farmUsdaIds().doc(next.usda_farm_id) : null;
+        const movesUsdaId = (next.usda_farm_id || '') !== (farm.usda_farm_id || '');
+        const newUsdaRef =
+          movesUsdaId && next.usda_farm_id ? this.farmUsdaIds().doc(next.usda_farm_id) : null;
         if (newUsdaRef && (await tx.get(newUsdaRef)).exists) {
           throw new Error('Farm with that USDA farm ID already exists.');
         }
@@ -545,6 +547,8 @@ class FarmService implements IFarmService {
 
         if (newUsdaRef) {
           tx.create(newUsdaRef, { farm_id: id });
+        }
+        if (movesUsdaId && farm.usda_farm_id) {
           tx.delete(this.farmUsdaIds().doc(farm.usda_farm_id));
         }
         tx.set(farmRef, next);
@@ -1060,7 +1064,7 @@ class FarmService implements IFarmService {
         if (!data.deletion_requested_at) {
           throw new Error(`Farm with id ${farmId} has no pending deletion request.`);
         }
-        // Soft-delete (not archive) so the farm lands in Deleted & Archived, where
+        // Soft-delete (not archive) so the farm lands in Archived & Changes Requested, where
         // an admin can still restore or permanently delete it.
         const now = new Date().toISOString();
         return {

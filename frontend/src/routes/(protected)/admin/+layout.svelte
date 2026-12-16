@@ -3,12 +3,14 @@
 	import { goto } from '$app/navigation';
 	import { onAuthStateChanged } from 'firebase/auth';
 
-	import AdminSidebar from '$lib/components/admin/AdminSidebar.svelte';
+	import Sidebar from '$lib/components/Sidebar.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import ToastHost from '$lib/components/ToastHost.svelte';
 	import { getDisplayName, resolveUserRole } from '$lib/auth';
+	import { ADMIN_NAV_ITEMS } from '$lib/constants/nav';
 	import { getFirebaseAuth } from '$lib/firebase';
 	import { loadProfile, profile, profileFullName } from '$lib/state/profile.svelte';
+	import { sidebar } from '$lib/state/sidebar.svelte';
 	import '$lib/styles/admin/admin.css';
 
 	let { children } = $props();
@@ -41,8 +43,13 @@
 </script>
 
 <!-- The sidebar shows right away; only the content area waits on the role check. -->
-<div class="admin-shell">
-	<AdminSidebar {adminName} />
+<div class="admin-shell" style:--admin-sidebar-width={sidebar.width}>
+	<Sidebar
+		items={ADMIN_NAV_ITEMS}
+		profileName={adminName}
+		profileRole="Admin"
+		profileHref="/admin/settings"
+	/>
 	{#if isAdmin}
 		{@render children()}
 	{:else}

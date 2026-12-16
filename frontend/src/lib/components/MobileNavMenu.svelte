@@ -1,20 +1,10 @@
-<script lang="ts" module>
-	export type MobileNavItem = {
-		href: string;
-		label: string;
-		/** Only highlight on an exact path match (e.g. the `/admin` index). */
-		exact?: boolean;
-		/** Opens in a new tab (e.g. Contact MFSN). */
-		external?: boolean;
-	};
-</script>
-
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { fade, slide } from 'svelte/transition';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { logout } from '$lib/auth';
+	import { isNavItemActive, type NavItem } from '$lib/constants/nav';
 	import { clearProfile } from '$lib/state/profile.svelte';
 
 	/**
@@ -24,7 +14,7 @@
 	 * sidebar's profile block on desktop. Hidden by CSS at 768px and up.
 	 */
 	interface Props {
-		items: MobileNavItem[];
+		items: NavItem[];
 		logoSrc: string;
 		/** Where tapping the logo goes. */
 		homeHref: string;
@@ -46,11 +36,6 @@
 
 	const duration = $derived(reduceMotion ? 0 : 180);
 	const path = $derived(page.url.pathname);
-
-	function isActive(item: MobileNavItem): boolean {
-		if (item.external) return false;
-		return item.exact ? path === item.href : path === item.href || path.startsWith(item.href + '/');
-	}
 
 	function close({ restoreFocus = false } = {}) {
 		if (!open) return;
@@ -162,8 +147,8 @@
 					<a
 						href={item.href}
 						class="mobile-nav__link"
-						class:mobile-nav__link--active={isActive(item)}
-						aria-current={isActive(item) ? 'page' : undefined}
+						class:mobile-nav__link--active={isNavItemActive(item, path)}
+						aria-current={isNavItemActive(item, path) ? 'page' : undefined}
 						target={item.external ? '_blank' : undefined}
 						rel={item.external ? 'noopener noreferrer' : undefined}
 						onclick={() => close()}
