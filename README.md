@@ -76,6 +76,15 @@ Lucas Jin
 Vidu Widyalankara  
 [vidsterbroyo](https://vidsterbroyo.com)
 
+Tiffany Ho  
+[tiiffanyho](https://github.com/tiiffanyho)
+
+Lennox Pee  
+[Lennoxep](https://github.com/Lennoxep)
+
+Rohan Saha  
+[rohansaha27](https://github.com/rohansaha27)
+
 Patrick Wei  
 [github](https://github.com/patrick-zx-wei)
 
