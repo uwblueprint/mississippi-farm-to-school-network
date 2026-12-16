@@ -57,22 +57,14 @@ describe('checkUrl', () => {
     await expect(checkUrl('example.com')).resolves.toBe(expected);
   });
 
-  test('adds https:// and sends a HEAD request', async () => {
+  test('adds https:// and sends one GET request', async () => {
     mockFetch.mockResolvedValueOnce(respond(200));
     await checkUrl('  Footprintfarmsms.com ');
     expect(mockFetch).toHaveBeenCalledWith(
       'https://footprintfarmsms.com/',
-      expect.objectContaining({ method: 'HEAD', signal: expect.any(AbortSignal) })
+      expect.objectContaining({ method: 'GET', signal: expect.any(AbortSignal) })
     );
-  });
-
-  test.each([403, 405])('retries with GET after a %i', async (status) => {
-    mockFetch.mockResolvedValueOnce(respond(status)).mockResolvedValueOnce(respond(200));
-    await expect(checkUrl('https://example.com')).resolves.toBe(true);
-    expect(mockFetch).toHaveBeenLastCalledWith(
-      'https://example.com/',
-      expect.objectContaining({ method: 'GET' })
-    );
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
   test('returns false when the site can not be reached', async () => {
@@ -111,20 +103,15 @@ describe('checkUrl', () => {
           });
         });
 
-    test('gives up after 5 seconds in total, across the HEAD and GET requests', async () => {
-      mockFetch
-        .mockImplementationOnce(respondAfter(3000, 405))
-        .mockImplementationOnce(respondAfter(3000, 200));
+    test('gives up after 5 seconds', async () => {
+      mockFetch.mockImplementationOnce(respondAfter(6000, 200));
       const result = checkUrl('example.com');
       await jest.advanceTimersByTimeAsync(5000);
       await expect(result).resolves.toBe(false);
-      expect(mockFetch).toHaveBeenCalledTimes(2);
     });
 
     test('still works when the site answers in time', async () => {
-      mockFetch
-        .mockImplementationOnce(respondAfter(2000, 405))
-        .mockImplementationOnce(respondAfter(2000, 200));
+      mockFetch.mockImplementationOnce(respondAfter(4000, 200));
       const result = checkUrl('example.com');
       await jest.advanceTimersByTimeAsync(4000);
       await expect(result).resolves.toBe(true);

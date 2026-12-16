@@ -26,24 +26,21 @@ export async function checkUrl(input: string): Promise<boolean> {
     throw new UserInputError('Only http and https links can be checked.');
   }
 
-  // One deadline for the whole check: both requests and every redirect.
+  // One deadline for the whole check, redirects included.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DEADLINE_MS);
 
-  // The agent refuses to connect to private addresses, on every redirect too.
-  const load = (method: 'HEAD' | 'GET') =>
-    fetch(url.href, {
-      method,
+  try {
+    // GET, like a visitor's browser: many sites reject or mishandle HEAD. We hang up as
+    // soon as the status arrives, so it costs about the same.
+    const response = await fetch(url.href, {
+      method: 'GET',
+      // The agent refuses to connect to private addresses, on every redirect too.
       agent: (hop) => useAgent(hop.href),
       headers: { 'user-agent': USER_AGENT },
       follow: 5,
       signal: controller.signal,
     });
-
-  try {
-    let response = await load('HEAD');
-    // Some sites don't allow HEAD requests; ask again the normal way.
-    if (response.status === 403 || response.status === 405) response = await load('GET');
     return response.status >= 200 && response.status < 400;
   } catch {
     // Timeouts, unknown domains, TLS errors, and private addresses, which get the same
