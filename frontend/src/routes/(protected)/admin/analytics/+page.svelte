@@ -14,18 +14,25 @@
 		formatCount,
 		getContactClicks,
 		getSiteTraffic,
+		getVisitorSurveyTotals,
 		percentChange,
 		type AnalyticsRange,
 		type ContactClicksSummary,
 		type SiteTraffic,
-		type TrafficCount
+		type TrafficCount,
+		type VisitorSurveyCount
 	} from '$lib/utils/analytics';
+	import { VISITOR_SURVEY_OPTIONS, VISITOR_SURVEY_QUESTION } from '$lib/utils/visitor-survey';
 
 	let range = $state<AnalyticsRange>('7d');
 
 	let clicks = $state<ContactClicksSummary | null>(null);
 	let clicksLoading = $state(true);
 	let clicksError = $state<string | null>(null);
+
+	let survey = $state<VisitorSurveyCount[] | null>(null);
+	let surveyLoading = $state(true);
+	let surveyError = $state<string | null>(null);
 
 	let traffic = $state<SiteTraffic | null>(null);
 	let trafficLoading = $state(true);
@@ -57,6 +64,19 @@
 			})
 			.finally(() => {
 				if (id === requestId) clicksLoading = false;
+			});
+
+		surveyLoading = true;
+		surveyError = null;
+		getVisitorSurveyTotals(current)
+			.then((result) => {
+				if (id === requestId) survey = result;
+			})
+			.catch((error) => {
+				if (id === requestId) surveyError = errorMessage(error, 'Failed to load survey answers.');
+			})
+			.finally(() => {
+				if (id === requestId) surveyLoading = false;
 			});
 
 		trafficLoading = true;
@@ -94,6 +114,21 @@
 
 	const farmRows = $derived<BreakdownRow[]>(
 		clicks?.farms.map((f) => ({ key: f.farmId, label: f.farmName, value: f.clicks })) ?? []
+	);
+
+	const surveyTotal = $derived(survey?.reduce((sum, row) => sum + row.responses, 0) ?? 0);
+	// Every option is listed, zeros too, so a missing group stands out. With no answers at
+	// all, the panel's empty message says so instead of six zeros.
+	const surveyRows = $derived<BreakdownRow[]>(
+		survey && surveyTotal > 0
+			? survey.map((row) => ({
+					key: row.answer,
+					label:
+						VISITOR_SURVEY_OPTIONS.find((option) => option.value === row.answer)?.label ??
+						row.answer,
+					value: row.responses
+				}))
+			: []
 	);
 
 	const trafficMetrics = $derived<Metric[]>(
@@ -170,6 +205,38 @@
 					columnLabel="Clicks"
 					emptyMessage="No contact clicks in this range."
 					stale={clicksLoading}
+				/>
+			{/if}
+		</section>
+
+		<section class="analytics-section" aria-labelledby="survey-heading">
+			<div class="analytics-section__heading">
+				<h2 id="survey-heading" class="analytics-section__title">Who's Using the Map</h2>
+				<p class="analytics-section__note">
+					Answers to "{VISITOR_SURVEY_QUESTION}" on the map. Answering is optional, so these show
+					who answered, not how many people visited.
+				</p>
+			</div>
+
+			{#if survey === null && surveyLoading}
+				<Spinner />
+			{:else if surveyError && survey === null}
+				<p class="admin-empty-state">{surveyError}</p>
+			{:else if survey}
+				{#if surveyError}
+					<p class="analytics-error" role="alert">{surveyError}</p>
+				{/if}
+				<BreakdownPanel
+					tabs={[
+						{
+							key: 'answers',
+							label: `${formatCount(surveyTotal)} ${surveyTotal === 1 ? 'Answer' : 'Answers'}`,
+							rows: surveyRows
+						}
+					]}
+					columnLabel="Responses"
+					emptyMessage="No survey answers in this range."
+					stale={surveyLoading}
 				/>
 			{/if}
 		</section>
@@ -292,6 +359,12 @@
 		font-size: 1.25rem;
 		font-weight: 600;
 		color: var(--color-text-primary, #131927);
+	}
+
+	.analytics-section__note {
+		margin: 0;
+		font-size: 0.875rem;
+		color: var(--color-text-secondary, #4f545e);
 	}
 
 	.analytics-error {
