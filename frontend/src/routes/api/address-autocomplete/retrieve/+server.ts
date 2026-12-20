@@ -1,5 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
+import { HOME_STATE } from '$lib/data/serviceArea';
 import type { RequestHandler } from './$types';
 
 interface SearchBoxFeature {
@@ -9,7 +10,21 @@ interface SearchBoxFeature {
 		full_address?: string;
 		place_formatted?: string;
 		coordinates?: { latitude?: number; longitude?: number };
+		context?: {
+			district?: { name?: string };
+			region?: { region_code?: string };
+		};
 	};
+}
+
+/**
+ * "Hinds County" -> "Hinds", matching the form's county list. Other states' counties share
+ * names with Mississippi's, so they keep their state: "Shelby, TN", "Washington Parish, LA".
+ */
+function countyLabel(district: string | undefined, state: string | null): string | null {
+	const name = district?.replace(/ County$/, '').trim();
+	if (!name) return null;
+	return state && state !== HOME_STATE ? `${name}, ${state}` : name;
 }
 
 /** Resolves a suggestion from ../ (Search Box `suggest`) to a formatted address + coordinates. */
@@ -49,5 +64,8 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 		props.full_address ?? [props.name, props.place_formatted].filter(Boolean).join(', ')
 	).replace(/, United States$/, '');
 
-	return json({ formatted, lat, lon });
+	const state = props.context?.region?.region_code ?? null;
+	const county = countyLabel(props.context?.district?.name, state);
+
+	return json({ formatted, lat, lon, state, county });
 };

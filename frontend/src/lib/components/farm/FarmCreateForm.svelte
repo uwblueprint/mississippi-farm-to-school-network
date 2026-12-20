@@ -11,6 +11,7 @@
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { showToast } from '$lib/state/toast.svelte';
 	import { COUNTIES } from '$lib/data/msCounties';
+	import { HOME_STATE } from '$lib/data/serviceArea';
 	import { gqlClient } from '$lib/graphqlClient';
 	import type { FormAnswers, FormQuestion, FormVersion, LockedFormField } from '$lib/types/form';
 	import {
@@ -58,6 +59,7 @@
 	let addressSuggestions = $state<AddressSuggestion[]>([]);
 	let addressLat = $state<number | null>(null);
 	let addressLng = $state<number | null>(null);
+	let addressState = $state<string | null>(null);
 	let addressTimer: ReturnType<typeof setTimeout> | undefined;
 	let addressSearched = $state(false);
 	let addressActiveIndex = $state(-1);
@@ -67,6 +69,8 @@
 	let addressRequestSeq = 0;
 	let county = $state('');
 	let countyFocused = $state(false);
+	/** The county last filled in from the address, so it's cleared if the next one has none. */
+	let filledCounty = '';
 
 	let phone = $state(untrack(() => user?.phone ?? ''));
 	let email = $state(untrack(() => user?.email ?? ''));
@@ -130,8 +134,13 @@
 
 	let touched = $state<Record<string, boolean>>({});
 
+	const isOutOfState = $derived(addressState !== null && addressState !== HOME_STATE);
+
+	// The list only has Mississippi's counties; farms elsewhere can type theirs.
 	const filteredCounties = $derived(
-		MS_COUNTIES.filter((name) => name.toLowerCase().includes(county.trim().toLowerCase()))
+		isOutOfState
+			? []
+			: MS_COUNTIES.filter((name) => name.toLowerCase().includes(county.trim().toLowerCase()))
 	);
 
 	// What would be submitted; also decides which conditional questions show.
@@ -242,6 +251,7 @@
 		addressFocused = true;
 		addressLat = null;
 		addressLng = null;
+		addressState = null;
 
 		if (addressTimer) {
 			clearTimeout(addressTimer);
@@ -295,10 +305,18 @@
 			const params = new URLSearchParams({ id: suggestion.placeId, session: addressSession });
 			const res = await fetch(`/api/address-autocomplete/retrieve?${params}`);
 			if (!res.ok) throw new Error();
-			const place: { formatted: string; lat: number; lon: number } = await res.json();
+			const place: {
+				formatted: string;
+				lat: number;
+				lon: number;
+				state: string | null;
+				county: string | null;
+			} = await res.json();
 			farmAddress = place.formatted;
 			addressLat = place.lat;
 			addressLng = place.lon;
+			addressState = place.state;
+			fillCounty(place.county);
 		} catch {
 			addressSelectError = "Couldn't load that address. Please pick it again.";
 		} finally {
@@ -325,6 +343,13 @@
 			event.preventDefault();
 			void selectAddress(addressSuggestions[addressActiveIndex]);
 		}
+	}
+
+	function fillCounty(name: string | null) {
+		if (!lockedQuestions.has('COUNTY')) return;
+		if (name) county = name;
+		else if (county === filledCounty) county = '';
+		filledCounty = name ?? '';
 	}
 
 	function selectCounty(name: string) {
@@ -694,7 +719,9 @@
 						{#if addressLoading && addressSuggestions.length === 0}
 							<li class="combobox-empty">Searching…</li>
 						{:else if addressSuggestions.length === 0}
-							<li class="combobox-empty">No matching Mississippi addresses</li>
+							<li class="combobox-empty">
+								No matching addresses in Mississippi or a bordering state
+							</li>
 						{/if}
 						{#each addressSuggestions as suggestion, i (suggestion.placeId)}
 							<li
@@ -727,6 +754,10 @@
 				<span class="error-text">{addressSelectError}</span>
 			{:else if touched.farmAddress && errors.farmAddress}
 				<span class="error-text">{errors.farmAddress}</span>
+			{:else if isOutOfState}
+				<p class="field-help field-help--below">
+					Farms outside Mississippi can be listed if they sell or deliver to Mississippi.
+				</p>
 			{/if}
 		</div>
 	{:else if question.lockedField === 'COUNTY'}
@@ -1137,6 +1168,10 @@
 
 	.input-error:focus {
 		border-color: #d23b3b;
+	}
+
+	.field-help--below {
+		margin: 6px 0 0;
 	}
 
 	.error-text {

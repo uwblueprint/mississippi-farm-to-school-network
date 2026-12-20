@@ -1,11 +1,11 @@
 import { json, error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
+import { isServiceState, SERVICE_AREA_BBOX, SERVICE_AREA_CENTER } from '$lib/data/serviceArea';
 import type { RequestHandler } from './$types';
 
 // Mapbox Search Box API: built for type-ahead (partial streets, POIs), unlike the forward
 // geocoder which only matches near-complete addresses. Suggestions carry no coordinates;
 // the client resolves the chosen one via ./retrieve with the same session token.
-const MISSISSIPPI_BBOX = '-91.655,30.173,-88.098,34.996';
 const MAX_RESULTS = 6;
 /** Slots kept for businesses/landmarks when addresses would otherwise fill the list. */
 const MIN_POIS = 2;
@@ -19,7 +19,7 @@ interface SearchBoxSuggestion {
 	place_formatted?: string;
 	context?: {
 		place?: { name?: string };
-		region?: { region_code?: string; name?: string };
+		region?: { region_code?: string };
 	};
 }
 
@@ -43,10 +43,11 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 			access_token: accessToken,
 			session_token: session,
 			country: 'us',
-			bbox: MISSISSIPPI_BBOX,
+			bbox: SERVICE_AREA_BBOX.join(','),
+			proximity: `${SERVICE_AREA_CENTER.longitude},${SERVICE_AREA_CENTER.latitude}`,
 			types,
 			language: 'en',
-			// the bbox overlaps AL/LA; over-fetch so the MS filter still leaves a full list
+			// the bbox overlaps other states; over-fetch so the filter still leaves a full list
 			limit: '10'
 		});
 		const res = await fetch(`https://api.mapbox.com/search/searchbox/v1/suggest?${params}`);
@@ -54,10 +55,9 @@ export const GET: RequestHandler = async ({ url, fetch }) => {
 			throw error(502, 'Address lookup failed');
 		}
 		const data = await res.json();
-		return ((data.suggestions ?? []) as SearchBoxSuggestion[]).filter((s) => {
-			const region = s.context?.region;
-			return region?.region_code === 'MS' || region?.name === 'Mississippi';
-		});
+		return ((data.suggestions ?? []) as SearchBoxSuggestion[]).filter((s) =>
+			isServiceState(s.context?.region?.region_code)
+		);
 	};
 
 	// Mapbox ranks POIs above streets when they share a request, so a typed street name

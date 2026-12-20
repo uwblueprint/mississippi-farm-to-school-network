@@ -4,6 +4,7 @@
 	import type { GeocoderResult } from '@mapbox/mapbox-gl-geocoder';
 	import type { Map as MapboxMap } from 'mapbox-gl';
 
+	import { isServiceState, SERVICE_AREA_BBOX, SERVICE_AREA_CENTER } from '$lib/data/serviceArea';
 	import type { PublicMapFarm } from '$lib/types/farm';
 	import { searchFarmsByName } from '$lib/utils/farm-filters';
 
@@ -36,6 +37,16 @@
 		}));
 	}
 
+	/** Whether a place is in Mississippi or a bordering state. A state has its code on itself. */
+	function isInServiceArea(result: GeocoderResult): boolean {
+		// Farms found by name are always listed.
+		if (result.properties?.farmId) return true;
+		const code =
+			result.context?.find((item) => item.id.startsWith('region.'))?.short_code ??
+			result.properties?.short_code;
+		return typeof code === 'string' && isServiceState(code.replace(/^US-/i, ''));
+	}
+
 	$effect(() => {
 		if (!map || !container) return;
 
@@ -57,7 +68,10 @@
 					mapboxgl,
 					marker: false,
 					countries: 'us',
-					bbox: [-91.7, 30.1, -88.4, 35.0],
+					bbox: SERVICE_AREA_BBOX,
+					proximity: SERVICE_AREA_CENTER,
+					trackProximity: false,
+					filter: isInServiceArea,
 					placeholder: 'Search farms or locations',
 					limit: MAX_RESULTS,
 					localGeocoder: findFarms

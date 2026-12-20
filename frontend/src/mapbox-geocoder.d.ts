@@ -6,6 +6,8 @@ declare module '@mapbox/mapbox-gl-geocoder' {
 		place_name: string;
 		center: [number, number];
 		properties?: Record<string, unknown> | null;
+		/** The larger places a result is in, such as its state (`region.*`). */
+		context?: { id: string; short_code?: string }[];
 	}
 
 	export default class MapboxGeocoder implements IControl {
