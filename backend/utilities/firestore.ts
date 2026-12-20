@@ -19,6 +19,7 @@ export const Collections = {
   formVersions: 'form_versions',
   contactClicks: 'contact_clicks',
   contactClickLocks: 'contact_click_locks',
+  visitorSurveyResponses: 'visitor_survey_responses',
 } as const;
 
 export type FirestoreLocation = { lat: number; lng: number };

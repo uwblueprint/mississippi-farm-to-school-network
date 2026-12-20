@@ -15,7 +15,7 @@ jest.mock('@/utilities/firestore', () => ({
 import AnalyticsService, {
   DUPLICATE_CLICK_WINDOW_MS,
 } from '@/services/implementations/analyticsService';
-import { FarmStatus } from '@/types';
+import { FarmStatus, VisitorSurveyAnswer } from '@/types';
 import { Collections } from '@/utilities/firestore';
 
 const SESSION_A = 'session-aaaaaaaa';
@@ -153,6 +153,68 @@ describe('AnalyticsService contact clicks', () => {
   test('rejects malformed session ids', async () => {
     await expect(service.trackContactClick('farm-a', 'x')).rejects.toThrow();
     await expect(service.trackContactClick('farm-a', 'bad id with spaces')).rejects.toThrow();
+  });
+});
+
+describe('AnalyticsService visitor survey', () => {
+  let service: AnalyticsService;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  beforeEach(() => {
+    mockFirestoreInstance = new FakeFirestore();
+    service = new AnalyticsService();
+    jest.useFakeTimers({ now: new Date('2026-12-01T12:00:00Z') });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('saves only the answer and the time', async () => {
+    await service.submitVisitorSurvey(VisitorSurveyAnswer.EDUCATOR);
+
+    const saved = await mockFirestoreInstance.collection(Collections.visitorSurveyResponses).get();
+    expect(saved.docs.map((doc) => doc.data())).toEqual([
+      { answer: 'EDUCATOR', answeredAt: '2026-12-01T12:00:00.000Z' },
+    ]);
+  });
+
+  test('rejects an answer that is not one of the options', async () => {
+    await expect(service.submitVisitorSurvey('PARENT' as VisitorSurveyAnswer)).rejects.toThrow(
+      'Invalid survey answer.'
+    );
+    const saved = await mockFirestoreInstance.collection(Collections.visitorSurveyResponses).get();
+    expect(saved.docs).toHaveLength(0);
+  });
+
+  test('counts every option in the order asked, zeros included', async () => {
+    await service.submitVisitorSurvey(VisitorSurveyAnswer.FARMER);
+    await service.submitVisitorSurvey(VisitorSurveyAnswer.EDUCATOR);
+    await service.submitVisitorSurvey(VisitorSurveyAnswer.FARMER);
+
+    expect(await service.getVisitorSurveyTotals(...ALL_TIME)).toEqual([
+      { answer: 'EDUCATOR', responses: 1 },
+      { answer: 'FARMER', responses: 2 },
+      { answer: 'CHILD_NUTRITION_PROFESSIONAL', responses: 0 },
+      { answer: 'COMMUNITY_PARTNER', responses: 0 },
+      { answer: 'EARLY_CHILDCARE_PROFESSIONAL', responses: 0 },
+      { answer: 'OTHER', responses: 0 },
+    ]);
+  });
+
+  test('filters by date range', async () => {
+    await service.submitVisitorSurvey(VisitorSurveyAnswer.OTHER);
+    jest.setSystemTime(Date.now() + 10 * DAY_MS);
+    await service.submitVisitorSurvey(VisitorSurveyAnswer.EDUCATOR);
+
+    const sevenDaysAgo = new Date(Date.now() - 7 * DAY_MS).toISOString();
+    const countOf = async (from: string, to: string, answer: string) =>
+      (await service.getVisitorSurveyTotals(from, to)).find((row) => row.answer === answer)
+        ?.responses;
+
+    expect(await countOf(sevenDaysAgo, ALL_TIME[1], 'EDUCATOR')).toBe(1);
+    expect(await countOf(sevenDaysAgo, ALL_TIME[1], 'OTHER')).toBe(0);
+    expect(await countOf(ALL_TIME[0], sevenDaysAgo, 'OTHER')).toBe(1);
   });
 });
 

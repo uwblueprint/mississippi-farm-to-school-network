@@ -11,6 +11,8 @@ import {
   SiteTrafficDTO,
   TrafficCountDTO,
   TrafficGranularity,
+  VisitorSurveyAnswer,
+  VisitorSurveyCountDTO,
 } from '@/types';
 import { getErrorMessage } from '@/utilities/errorUtils';
 import { Collections, getFirestore, newId } from '@/utilities/firestore';
@@ -23,6 +25,10 @@ export const DUPLICATE_CLICK_WINDOW_MS = 2 * 60_000;
 const SESSION_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 
 type ContactClickDoc = { farmId: string; farmName: string; clickedAt: string };
+
+/** Anonymous on purpose: no user, IP or session is stored with an answer. */
+type VisitorSurveyResponseDoc = { answer: VisitorSurveyAnswer; answeredAt: string };
+const VISITOR_SURVEY_ANSWERS = Object.values(VisitorSurveyAnswer);
 
 const VERCEL_API = 'https://api.vercel.com/v1/query/web-analytics/visits';
 // Vercel's Hobby plan keeps 31 days of analytics and rejects queries older than that.
@@ -105,6 +111,46 @@ class AnalyticsService implements IAnalyticsService {
       });
     } catch (error: unknown) {
       Logger.error(`Failed to track contact click. Reason = ${getErrorMessage(error)}`);
+      throw error;
+    }
+  }
+
+  async submitVisitorSurvey(answer: VisitorSurveyAnswer): Promise<void> {
+    // GraphQL already rejects other values; this guards direct callers.
+    if (!VISITOR_SURVEY_ANSWERS.includes(answer)) {
+      throw new Error('Invalid survey answer.');
+    }
+    const response: VisitorSurveyResponseDoc = { answer, answeredAt: new Date().toISOString() };
+    try {
+      await getFirestore()
+        .collection(Collections.visitorSurveyResponses)
+        .doc(newId())
+        .set(response);
+    } catch (error: unknown) {
+      Logger.error(`Failed to save survey answer. Reason = ${getErrorMessage(error)}`);
+      throw error;
+    }
+  }
+
+  async getVisitorSurveyTotals(from: string, to: string): Promise<VisitorSurveyCountDTO[]> {
+    try {
+      const snapshot = await (
+        getFirestore().collection(Collections.visitorSurveyResponses) as Query
+      )
+        .where('answeredAt', '>=', new Date(from).toISOString())
+        .where('answeredAt', '<', new Date(to).toISOString())
+        .get();
+      const counts = new Map<string, number>();
+      for (const doc of snapshot.docs) {
+        const { answer } = doc.data() as VisitorSurveyResponseDoc;
+        counts.set(answer, (counts.get(answer) ?? 0) + 1);
+      }
+      return VISITOR_SURVEY_ANSWERS.map((answer) => ({
+        answer,
+        responses: counts.get(answer) ?? 0,
+      }));
+    } catch (error: unknown) {
+      Logger.error(`Failed to get survey totals. Reason = ${getErrorMessage(error)}`);
       throw error;
     }
   }
