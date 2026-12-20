@@ -50,11 +50,14 @@
 		<ol class="breakdown__rows">
 			{#each active.rows as row (row.key)}
 				<li class="breakdown__row" title="{row.label}: {formatCount(row.value)}">
-					<span
-						class="breakdown__bar"
-						style:width="{Math.max(2, (row.value / max) * 100)}%"
-						aria-hidden="true"
-					></span>
+					<!-- A sliver keeps small values visible; zero gets no bar at all. -->
+					{#if row.value > 0}
+						<span
+							class="breakdown__bar"
+							style:width="{Math.max(2, (row.value / max) * 100)}%"
+							aria-hidden="true"
+						></span>
+					{/if}
 					<span class="breakdown__label">{row.label}</span>
 					<span class="breakdown__value">{formatCompact(row.value)}</span>
 				</li>
