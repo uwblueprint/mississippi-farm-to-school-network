@@ -206,9 +206,27 @@
 		white-space: nowrap;
 	}
 
-	/* Phones: a little tighter so it covers less of the list. */
+	/* Phones: tighter so it covers less of the list. Answers stay at least 24px tall to
+	   remain easy to tap. */
+	.survey--dropdown {
+		padding: 0.625rem 0.75rem 0.75rem;
+	}
+
+	.survey--dropdown .survey__header {
+		margin-bottom: 0.5rem;
+	}
+
+	.survey--dropdown .survey__title {
+		font-size: 0.875rem;
+		line-height: 1.3;
+	}
+
+	.survey--dropdown .survey__options {
+		gap: 0.375rem;
+	}
+
 	.survey--dropdown .survey__option {
-		padding: 0.3125rem 0.625rem;
+		padding: 0.25rem 0.5625rem;
 		font-size: 0.8125rem;
 	}
 </style>
