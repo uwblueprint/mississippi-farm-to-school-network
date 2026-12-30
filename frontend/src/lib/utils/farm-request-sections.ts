@@ -1,6 +1,8 @@
 import type { PendingFarmDto } from '$lib/types/admin';
 import type { MarketSalesData } from '$lib/types/farm';
+import { categoryDetailGroup, savedCategoryNotes } from '$lib/utils/product-details';
 import {
+	allQuestions,
 	answerableQuestions,
 	isEmptyAnswer,
 	isQuestionVisible,
@@ -34,6 +36,7 @@ export function buildReviewSections(farm: PendingFarmDto): ReviewSection[] {
 	const form = farm.formVersion;
 	const answers = farm.answers ?? {};
 	const answerable = new Set(answerableQuestions(form).map((question) => question.id));
+	const questions = allQuestions(form);
 
 	const sections: ReviewSection[] = form.sections.map((section) => ({
 		id: section.id,
@@ -46,12 +49,17 @@ export function buildReviewSections(farm: PendingFarmDto): ReviewSection[] {
 					isQuestionVisible(question, answers) &&
 					!isEmptyAnswer(answers[question.id])
 			)
-			.map((question): ReviewField => {
+			.flatMap((question): ReviewField[] => {
 				const value = answers[question.id];
 				if (question.type === 'CHECKBOX') {
-					return { kind: 'list', label: question.label, values: optionLabels(question, value) };
+					return [{ kind: 'list', label: question.label, values: optionLabels(question, value) }];
 				}
-				return { kind: 'text', label: question.label, value: String(value) };
+				// Product details are saved as one "Fruits: apples" line per checked choice;
+				// each gets its own field, labelled with the choice.
+				const group = categoryDetailGroup(question, questions, answers);
+				const notes = group && savedCategoryNotes(value, group);
+				if (notes) return notes.map(({ label, note }) => ({ kind: 'text', label, value: note }));
+				return [{ kind: 'text', label: question.label, value: String(value) }];
 			})
 	}));
 

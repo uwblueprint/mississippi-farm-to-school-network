@@ -38,7 +38,7 @@ export const DISTANCE_OPTIONS: FilterOption<number>[] = [10, 25, 50, 100].map((m
 const ACTIVITY_TAGS: FarmTag[] = [
 	'Mississippi Farm',
 	'Farmers Market',
-	'CSA Farms',
+	'CSA Available',
 	'Pickup',
 	'Farm Stand',
 	'Food Hub'

@@ -1,10 +1,15 @@
 import type { FarmMarkerType, FarmTag, MapFarm } from '$lib/types/farm';
-import { decodeCategoryDetails, expandProductCategories } from '$lib/utils/product-details';
+import {
+	decodeCategoryDetails,
+	expandProductCategories,
+	seasonalDetailSources,
+	type CategoryDetailOptions
+} from '$lib/utils/product-details';
 
 const TAG_COLOR_CLASS: Record<FarmTag, string> = {
 	'Mississippi Farm': 'olive',
 	'Farmers Market': 'tan',
-	'CSA Farms': 'purple',
+	'CSA Available': 'purple',
 	Pickup: 'pink',
 	'Farm Stand': 'green',
 	'Food Hub': 'gray'
@@ -14,8 +19,12 @@ export function getTagColor(tag: FarmTag): string {
 	return TAG_COLOR_CLASS[tag] ?? 'gray';
 }
 
+/** "CSA Available" was called "CSA Farms"; farms saved before the rename keep the old name. */
+const OLD_LOCATION_NAMES: Record<string, FarmTag> = { 'CSA Farms': 'CSA Available' };
+
 export function getFarmTags(farm: Pick<MapFarm, 'location_type'>): FarmTag[] {
-	return (farm.location_type ?? []) as FarmTag[];
+	const tags = (farm.location_type ?? []).map((tag) => OLD_LOCATION_NAMES[tag] ?? tag);
+	return [...new Set(tags)] as FarmTag[];
 }
 
 /** Location types to show on a farm's card. Farms that haven't answered show as a Mississippi Farm. */
@@ -27,7 +36,7 @@ export function getLocationLabels(farm: Pick<MapFarm, 'location_type'>): FarmTag
 const LOCATION_MARKER: Record<FarmTag, FarmMarkerType> = {
 	'Mississippi Farm': 'farm',
 	'Farmers Market': 'market',
-	'CSA Farms': 'csa',
+	'CSA Available': 'csa',
 	Pickup: 'pickup',
 	'Farm Stand': 'farmstand',
 	'Food Hub': 'foodhub'
@@ -46,7 +55,8 @@ export function getMarkerType(
 	farm: Pick<MapFarm, 'location_type'>,
 	activeLocationTypes: readonly string[] = []
 ): FarmMarkerType {
-	const selected = (farm.location_type ?? []).filter(isFarmTag);
+	// getFarmTags maps old names (e.g. "CSA Farms"), so those farms keep their marker.
+	const selected = getFarmTags(farm).filter(isFarmTag);
 
 	if (activeLocationTypes.length === 1) {
 		const filtered = activeLocationTypes[0];
@@ -87,19 +97,17 @@ const PRODUCT_ICONS: Record<string, string> = {
 function productRows(
 	categories: string[] | null | undefined,
 	detail: string | null | undefined,
-	iconFor: (category: string) => string
+	iconFor: (category: string) => string,
+	options?: CategoryDetailOptions
 ): ProductRow[] {
 	const selected = expandProductCategories(categories);
-	const notes = decodeCategoryDetails(detail, selected);
+	const notes = decodeCategoryDetails(detail, selected, options);
 	return selected.map((section) => ({
 		icon: iconFor(section),
 		section,
 		items: [notes[section]?.trim() || section]
 	}));
 }
-
-const PRODUCE_CATEGORIES = new Set(['Fruits', 'Vegetables', 'Herbs']);
-const DAIRY_EGG_CATEGORIES = new Set(['Dairy', 'Eggs']);
 
 export function getFarmProducts(
 	farm: Pick<
@@ -115,22 +123,19 @@ export function getFarmProducts(
 ): ProductRow[] {
 	const iconFor = (otherIcon: string) => (section: string) =>
 		section === 'Other' ? otherIcon : (PRODUCT_ICONS[section] ?? otherIcon);
-	const seasonal = expandProductCategories(farm.seasonal_products);
-	const hasProduce = seasonal.some((section) => PRODUCE_CATEGORIES.has(section));
-	// Older farms had one notes field for all seasonal products, so a farm with
-	// only dairy or eggs has its notes there.
-	const dairyEggsDetail =
-		farm.dairy_eggs_detail || (hasProduce ? null : farm.seasonal_products_detail);
+	const { produce, dairyEggs } = seasonalDetailSources(farm);
 	return [
 		...productRows(
-			seasonal.filter((section) => PRODUCE_CATEGORIES.has(section)),
-			farm.seasonal_products_detail,
-			iconFor(PRODUCT_ICONS.Other)
+			produce.categories,
+			produce.detail,
+			iconFor(PRODUCT_ICONS.Other),
+			produce.options
 		),
 		...productRows(
-			seasonal.filter((section) => DAIRY_EGG_CATEGORIES.has(section)),
-			dairyEggsDetail,
-			iconFor(PRODUCT_ICONS.Dairy)
+			dairyEggs.categories,
+			dairyEggs.detail,
+			iconFor(PRODUCT_ICONS.Dairy),
+			dairyEggs.options
 		),
 		...productRows(farm.meat_products, farm.meat_products_detail, iconFor(PRODUCT_ICONS.Beef)),
 		...productRows(farm.other_products, farm.other_products_detail, iconFor(PRODUCT_ICONS.Other))

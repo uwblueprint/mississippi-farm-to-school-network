@@ -26,6 +26,14 @@
 		placeholderFor,
 		toggleOption
 	} from '$lib/utils/form-answers';
+	import {
+		categoryDetailGroup,
+		inlineCategoryDetails,
+		readCategoryNote,
+		writeCategoryNote,
+		type CategoryDetailBox,
+		type CategoryDetailGroup
+	} from '$lib/utils/product-details';
 	import { LinkChecks } from '$lib/state/link-check.svelte';
 	import LinkCheckStatus from '$lib/components/farm/LinkCheckStatus.svelte';
 
@@ -584,6 +592,11 @@
 						/>
 						<span>{option.label}</span>
 					</label>
+					{#each form ? inlineCategoryDetails(question, option.id, allQuestions(form), answers) : [] as detail (detail.box.category)}
+						<div class="inline-detail">
+							{@render categoryDetailField(detail.question, detail.group, detail.box, detail.last)}
+						</div>
+					{/each}
 				{/each}
 			</div>
 		{:else}
@@ -629,6 +642,39 @@
 			<span class="error-text">{questionErrors[question.id]}</span>
 		{:else if question.type === 'URL'}
 			<LinkCheckStatus status={linkChecks.statusFor(question.id, textAnswer(question))} />
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet categoryDetailField(
+	question: FormQuestion,
+	group: CategoryDetailGroup,
+	box: CategoryDetailBox,
+	last: boolean
+)}
+	{@const fieldId = `question-${question.id}-${box.category}`}
+	{@const invalid = Boolean(touched[question.id] && questionErrors[question.id])}
+	<div class="form-group">
+		<label class="field-label" for={fieldId}>
+			{question.required ? box.label : `Optional: ${box.label}`}
+		</label>
+		<input
+			id={fieldId}
+			class="field"
+			class:input-error={invalid}
+			placeholder={box.placeholder}
+			value={readCategoryNote(answers[question.id], group, box.category)}
+			oninput={(e) =>
+				(answers[question.id] = writeCategoryNote(
+					answers[question.id],
+					group,
+					box.category,
+					e.currentTarget.value
+				))}
+			onblur={() => (touched[question.id] = true)}
+		/>
+		{#if invalid && last}
+			<span class="error-text">{questionErrors[question.id]}</span>
 		{/if}
 	</div>
 {/snippet}
@@ -994,7 +1040,10 @@
 					{#if question.type === 'LOCKED'}
 						{@render lockedQuestion(question)}
 					{:else if isQuestionVisible(question, submittedAnswers)}
-						{@render answerField(question)}
+						<!-- Per-category boxes render under their checked choice instead. -->
+						{#if !categoryDetailGroup(question, allQuestions(form), answers)}
+							{@render answerField(question)}
+						{/if}
 					{/if}
 				{/each}
 			</div>
@@ -1288,6 +1337,15 @@
 		flex-direction: column;
 		gap: 10px;
 		margin-top: 4px;
+	}
+
+	/* A checked choice's detail box, indented to line up with the choice's text. */
+	.inline-detail {
+		padding-left: 26px;
+	}
+
+	.inline-detail .form-group {
+		margin-bottom: 4px;
 	}
 
 	.choice {
