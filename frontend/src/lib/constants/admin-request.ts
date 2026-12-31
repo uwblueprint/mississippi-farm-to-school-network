@@ -21,7 +21,7 @@ export const REQUEST_TYPE_MODIFIER: Record<PendingRequestType, string> = {
 export const MAP_TAG_MODIFIER: Record<FarmTag, string> = {
 	'Mississippi Farm': 'mississippi-farm',
 	'Farmers Market': 'farmers-market',
-	'CSA Farms': 'csa-farm',
+	'CSA Available': 'csa-farm',
 	Pickup: 'pickup',
 	'Farm Stand': 'farm-stand',
 	'Food Hub': 'food-hub'

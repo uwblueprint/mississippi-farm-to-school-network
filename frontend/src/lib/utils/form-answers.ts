@@ -1,3 +1,8 @@
+import {
+	categoryDetailGroup,
+	cleanCategoryAnswer,
+	isCategoryDetailQuestion
+} from '$lib/utils/product-details';
 // Client-side mirror of backend/utilities/formAnswers.ts, for showing errors as the farmer types.
 import type {
 	FormAnswers,
@@ -141,7 +146,8 @@ export function answerErrors(form: FormVersion, answers: FormAnswers): Record<st
 	// a now-hidden question can't reveal the questions that depend on it.
 	const shown = answersPayload(form, answers);
 	for (const question of answerableQuestions(form)) {
-		const value = answers[question.id];
+		// A product details answer counts only its checked boxes, as the server does.
+		const value = isCategoryDetailQuestion(question) ? shown[question.id] : answers[question.id];
 		let message = '';
 		if (!isQuestionVisible(question, shown)) {
 			message = '';
@@ -166,8 +172,11 @@ export function answerErrors(form: FormVersion, answers: FormAnswers): Record<st
  */
 export function answersPayload(form: FormVersion, answers: FormAnswers): FormAnswers {
 	const payload: FormAnswers = {};
+	const questions = allQuestions(form);
 	for (const question of answerableQuestions(form)) {
-		const value = answers[question.id];
+		const group = categoryDetailGroup(question, questions, payload);
+		// Product details: only the checked boxes' lines (see cleanCategoryAnswer).
+		const value = group ? cleanCategoryAnswer(answers[question.id], group) : answers[question.id];
 		if (!isQuestionVisible(question, payload) || isEmptyAnswer(value)) continue;
 		if (question.type === 'NUMBER') payload[question.id] = Number(value);
 		else if (typeof value === 'string') payload[question.id] = value.trim();

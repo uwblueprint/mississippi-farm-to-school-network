@@ -1,4 +1,5 @@
 import { DEFAULT_FORM_SECTIONS } from '@/constants/defaultForm';
+import { CSA_LOCATION, OLD_CSA_LOCATION } from '@/constants/farmOptions';
 import { FormOption, FormQuestion, FormSection } from '@/types';
 import { allQuestions } from '@/utilities/formAnswers';
 
@@ -32,8 +33,17 @@ function updateQuestion(question: FormQuestion): FormQuestion {
   if (!wanted) return question;
   switch (question.id) {
     case 'primary_contact_name':
-    case 'location_type':
       return { ...question, required: true };
+    case 'location_type':
+      // "CSA Farms" is now "CSA Available". The choice keeps its id, so answers saved
+      // on earlier versions stay valid; only the label farmers see changes.
+      return {
+        ...question,
+        required: true,
+        options: question.options.map((option) =>
+          option.label === OLD_CSA_LOCATION ? { ...option, label: CSA_LOCATION } : option
+        ),
+      };
     case 'growing_practices':
     case 'food_safety_certifications':
       return {

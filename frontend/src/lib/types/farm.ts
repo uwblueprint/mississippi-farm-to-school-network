@@ -79,7 +79,7 @@ export type PublicMapFarm = Omit<MapFarm, 'imageUrls'>;
 export type FarmTag =
 	| 'Mississippi Farm'
 	| 'Farmers Market'
-	| 'CSA Farms'
+	| 'CSA Available'
 	| 'Pickup'
 	| 'Farm Stand'
 	| 'Food Hub';

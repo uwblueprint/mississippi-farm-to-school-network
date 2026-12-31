@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+
 	/**
 	 * A labelled group of checkboxes binding a string[] of the selected options.
 	 */
@@ -11,9 +13,18 @@
 		 *  option clears it. */
 		exclusive?: string;
 		optionLabel?: (option: string) => string;
+		/** Content shown directly under an option, e.g. its detail box once checked. */
+		belowOption?: Snippet<[string]>;
 	}
 
-	let { label, options, value = $bindable(), exclusive, optionLabel }: Props = $props();
+	let {
+		label,
+		options,
+		value = $bindable(),
+		exclusive,
+		optionLabel,
+		belowOption
+	}: Props = $props();
 
 	function toggle(option: string) {
 		if (value.includes(option)) {
@@ -33,6 +44,7 @@
 			<input type="checkbox" checked={value.includes(option)} onchange={() => toggle(option)} />
 			<span>{optionLabel ? optionLabel(option) : option}</span>
 		</label>
+		{@render belowOption?.(option)}
 	{/each}
 </fieldset>
 

@@ -1,5 +1,6 @@
 import { UserInputError } from 'apollo-server';
 import { ESSENTIAL_FIELDS, LOCKED_QUESTIONS } from '@/constants/defaultForm';
+import { CSA_LOCATION, OLD_CSA_LOCATION } from '@/constants/farmOptions';
 import {
   CreateFarmInput,
   FormAnswers,
@@ -272,6 +273,82 @@ function cleanAnswer(question: FormQuestion, value: unknown): FormAnswerValue {
 }
 
 /**
+ * Detail questions the farm form shows as one box per checked choice (Fruits,
+ * Vegetables, ...; Beef, Poultry, ...), saved together as one "Choice: items" line per
+ * box, under the choice's label (what the farm's product fields hold). Must match
+ * PER_CATEGORY_DETAIL_QUESTIONS in the frontend's product-details.ts.
+ */
+export const PER_CATEGORY_DETAIL_QUESTIONS: ReadonlySet<string> = new Set([
+  'seasonal_products_detail',
+  'dairy_eggs_detail',
+  'meat_products_detail',
+  'other_products_detail',
+]);
+
+/** Choices from before seasonal products were split up; each gets a box per product. */
+const COMBINED_CHOICES: Record<string, string[]> = {
+  'Fruits and Vegetables': ['Fruits', 'Vegetables'],
+  'Dairy and Eggs': ['Dairy', 'Eggs'],
+};
+
+/**
+ * Tidies a per-category detail answer: one trimmed line per checked choice that has
+ * notes, in the form's order. A line naming no choice continues the line before it,
+ * and text above the first line goes to the first checked choice, so nothing the
+ * farmer typed is lost. A choice that's no longer checked loses its line. An older
+ * answer written as one paragraph, with no such lines, is kept as typed. Must match
+ * cleanCategoryAnswer in the frontend's product-details.ts.
+ */
+export function cleanCategoryDetails(
+  question: FormQuestion,
+  value: FormAnswerValue,
+  questions: FormQuestion[],
+  answers: FormAnswers
+): FormAnswerValue {
+  if (typeof value !== 'string' || !PER_CATEGORY_DETAIL_QUESTIONS.has(question.id)) return value;
+  const condition = question.showIf;
+  const source = condition && questions.find((q) => q.id === condition.questionId);
+  if (!condition || !source) return value;
+
+  const options = source.options.filter(
+    (option) => condition.optionIds.length === 0 || condition.optionIds.includes(option.id)
+  );
+  const namesOf = (label: string) => COMBINED_CHOICES[label] ?? [label];
+  const known = options.flatMap((option) => namesOf(option.label));
+  const checked = answers[source.id];
+  const selected = Array.isArray(checked) ? checked : [];
+  const checkedNames = options
+    .filter((option) => selected.includes(option.id))
+    .flatMap((option) => namesOf(option.label));
+
+  const join = (...parts: Array<string | undefined>) => parts.filter(Boolean).join(', ');
+  const notes = new Map<string, string>();
+  const leading: string[] = [];
+  let current: string | null = null;
+  for (const line of value.split('\n')) {
+    const splitAt = line.indexOf(':');
+    const name = splitAt > 0 ? line.slice(0, splitAt).trim() : '';
+    if (name && known.includes(name)) {
+      notes.set(name, join(notes.get(name), line.slice(splitAt + 1).trim()));
+      current = name;
+    } else if (line.trim()) {
+      if (current) notes.set(current, join(notes.get(current), line.trim()));
+      else leading.push(line.trim());
+    }
+  }
+  if (current === null) return value;
+  const first = checkedNames[0];
+  if (first && leading.length > 0) notes.set(first, join(leading.join(', '), notes.get(first)));
+
+  return (
+    checkedNames
+      .filter((name) => notes.get(name))
+      .map((name) => `${name}: ${notes.get(name)}`)
+      .join('\n') || null
+  );
+}
+
+/**
  * Checks a farm's answers against the form version it's submitted on and returns
  * them cleaned up: trimmed, empty answers dropped, and answers to questions the
  * farmer couldn't see (their condition isn't met) dropped.
@@ -292,7 +369,12 @@ export function validateAnswers(sections: FormSection[], answers: unknown): Form
   const missing: string[] = [];
   for (const question of questions) {
     if (!isQuestionVisible(question, cleaned)) continue;
-    const value = cleanAnswer(question, raw[question.id]);
+    const value = cleanCategoryDetails(
+      question,
+      cleanAnswer(question, raw[question.id]),
+      questions,
+      cleaned
+    );
     if (!isEmptyAnswer(value)) cleaned[question.id] = value;
     else if (question.required) missing.push(question.label);
   }
@@ -339,8 +421,18 @@ export function legacyFarmFields(sections: FormSection[], answers: FormAnswers):
     if (value) social_media[key] = value;
   }
 
+  // A form published before the rename still offers "CSA Farms"; the farm gets the new name.
+  const fieldLabelsOf = (id: string) =>
+    id === 'location_type'
+      ? [
+          ...new Set(
+            labelsOf(id).map((label) => (label === OLD_CSA_LOCATION ? CSA_LOCATION : label))
+          ),
+        ]
+      : labelsOf(id);
+
   return {
-    ...(Object.fromEntries(CHECKBOX_FIELDS.map((id) => [id, labelsOf(id)])) as Record<
+    ...(Object.fromEntries(CHECKBOX_FIELDS.map((id) => [id, fieldLabelsOf(id)])) as Record<
       (typeof CHECKBOX_FIELDS)[number],
       string[]
     >),

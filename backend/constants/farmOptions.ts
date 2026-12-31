@@ -70,12 +70,16 @@ export type FarmToSchoolSale = (typeof FARM_TO_SCHOOL_SALES)[number];
 export const LOCATION_TYPES = [
   'Mississippi Farm',
   'Farmers Market',
-  'CSA Farms',
+  'CSA Available',
   'Pickup',
   'Farm Stand',
   'Food Hub',
 ] as const;
 export type LocationType = (typeof LOCATION_TYPES)[number];
+
+/** "CSA Available" was called "CSA Farms"; farms and forms saved before keep the old name. */
+export const OLD_CSA_LOCATION = 'CSA Farms';
+export const CSA_LOCATION: LocationType = 'CSA Available';
 
 export const assertAllowedValues = <T extends string>(
   values: string[],

@@ -25,6 +25,12 @@
 		isQuestionVisible,
 		placeholderFor
 	} from '$lib/utils/form-answers';
+	import {
+		categoryDetailGroup,
+		inlineCategoryDetails,
+		readCategoryNote,
+		writeCategoryNote
+	} from '$lib/utils/product-details';
 	import { LinkChecks } from '$lib/state/link-check.svelte';
 	import LinkCheckStatus from '$lib/components/farm/LinkCheckStatus.svelte';
 
@@ -98,6 +104,7 @@
 	// Link fields show their format error as soon as they lose focus, not only on save.
 	let blurredLinks = $state<Record<string, boolean>>({});
 	const linkChecks = new LinkChecks();
+	const formQuestions = answerableQuestions(formVersion);
 
 	function handleLinkBlur(question: FormQuestion) {
 		blurredLinks[question.id] = true;
@@ -486,6 +493,8 @@
 								<p class="field-note">Separate multiple cities with commas.</p>
 							</div>
 						{/if}
+					{:else if isQuestionVisible(question, shownAnswers) && categoryDetailGroup(question, formQuestions, answers)}
+						<!-- Per-category boxes render under their checked choice instead. -->
 					{:else if isQuestionVisible(question, shownAnswers)}
 						{@const error =
 							showAnswerErrors || blurredLinks[question.id] ? questionErrors[question.id] : ''}
@@ -499,7 +508,39 @@
 									bind:value={
 										() => checkedOptions(question), (next) => (answers[question.id] = next)
 									}
-								/>
+								>
+									{#snippet belowOption(option)}
+										{#each inlineCategoryDetails(question, option, formQuestions, answers) as detail (detail.box.category)}
+											{@const error =
+												showAnswerErrors && detail.last ? questionErrors[detail.question.id] : ''}
+											<div class="inline-detail">
+												<TextInput
+													size="lg"
+													label={detail.question.required
+														? detail.box.label
+														: `Optional: ${detail.box.label}`}
+													placeholder={detail.box.placeholder}
+													error={error || undefined}
+													bind:value={
+														() =>
+															readCategoryNote(
+																answers[detail.question.id],
+																detail.group,
+																detail.box.category
+															),
+														(next) =>
+															(answers[detail.question.id] = writeCategoryNote(
+																answers[detail.question.id],
+																detail.group,
+																detail.box.category,
+																next
+															))
+													}
+												/>
+											</div>
+										{/each}
+									{/snippet}
+								</ChoiceGroup>
 								{#if error}
 									<p class="form-error" role="alert">{error}</p>
 								{/if}
@@ -673,6 +714,11 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 18px 20px;
+	}
+
+	/* A checked choice's detail box, indented to line up with the choice's text. */
+	.inline-detail {
+		padding-left: 40px;
 	}
 
 	.question {

@@ -4,8 +4,14 @@ import {
 	FOOD_SAFETY_CERTIFICATIONS,
 	GROWING_PRACTICES
 } from '$lib/constants/farmOptions';
+import { getFarmTags } from '$lib/utils/farm-tags';
 import { FORM_VERSION_FIELDS } from '$lib/utils/form-answers';
-import { decodeCategoryDetails, expandProductCategories } from '$lib/utils/product-details';
+import {
+	expandProductCategories,
+	parseCategoryDetails,
+	seasonalDetailSources,
+	type CategoryDetailOptions
+} from '$lib/utils/product-details';
 
 export const ADMIN_FARMS_PAGE_SIZE = 11;
 
@@ -15,7 +21,7 @@ export const ADMIN_FARMS_FETCH_PAGE_SIZE = 100;
 /** Farm experiences from before Location Type; older farms still store them. */
 const CSA_EXPERIENCE = 'CSA (Community Supported Agriculture) Available';
 const FARM_STAND = 'Farm Stand On-Site';
-const CSA_LOCATION = 'CSA Farms';
+const CSA_LOCATION = 'CSA Available';
 
 /** Named slots into `farmOptions` — keep in sync with that array's ordering. */
 export const [INTEREST_K12, INTEREST_ECE, ONLINE_SALES_OPTION, DELIVERY_OPTION] =
@@ -217,7 +223,7 @@ export function hasOption(list: string[] | null | undefined, value: string): boo
 
 export function offersCsa(farm: Pick<AdminFarmRow, 'farm_experiences' | 'location_type'>): boolean {
 	return (
-		hasOption(farm.location_type, CSA_LOCATION) || hasOption(farm.farm_experiences, CSA_EXPERIENCE)
+		getFarmTags(farm).includes(CSA_LOCATION) || hasOption(farm.farm_experiences, CSA_EXPERIENCE)
 	);
 }
 
@@ -258,48 +264,36 @@ export type ProductLine = { category: string; detail: string; unlabeled?: boolea
 
 export function productLines(
 	categories: string[] | null | undefined,
-	detail: string | null | undefined
+	detail: string | null | undefined,
+	options: CategoryDetailOptions = {}
 ): ProductLine[] {
 	const selected = expandProductCategories(categories);
 	const raw = detail?.trim() ?? '';
-	const notes = decodeCategoryDetails(raw, selected);
-	const labeled = raw.split('\n').some((line) => {
-		const splitAt = line.indexOf(':');
-		if (splitAt <= 0) return false;
-		return selected.includes(line.slice(0, splitAt).trim());
-	});
+	const { notes, labeled } = parseCategoryDetails(raw, selected, options);
 
 	const lines: ProductLine[] = selected.map((category) => ({
 		category,
-		detail: labeled ? (notes[category]?.trim() ?? '') : ''
+		detail: labeled ? (notes[category] ?? '') : ''
 	}));
 
 	// A single unlabeled note belongs to that one category. A note shared across
 	// several categories stays as its own line instead of being assigned to the first.
-	if (!labeled && raw) {
+	// leadingTo: null means the loose text belongs to another group's lines.
+	if (!labeled && raw && options.leadingTo !== null) {
 		if (selected.length <= 1 && lines[0]) lines[0].detail = raw;
 		else lines.unshift({ category: 'Details', detail: raw, unlabeled: true });
 	}
 	return lines;
 }
 
-const PRODUCE_CATEGORIES = new Set(['Fruits', 'Vegetables', 'Herbs']);
-const DAIRY_EGG_CATEGORIES = new Set(['Dairy', 'Eggs']);
-
-/** Produce notes and dairy/egg notes are collected in separate form fields. */
+/** Produce notes and dairy/egg notes; see seasonalDetailSources for where each is. */
 export function seasonalProductLines(
 	farm: Pick<AdminFarmRow, 'seasonal_products' | 'seasonal_products_detail' | 'dairy_eggs_detail'>
 ): ProductLine[] {
-	const selected = expandProductCategories(farm.seasonal_products);
+	const { produce, dairyEggs } = seasonalDetailSources(farm);
 	return [
-		...productLines(
-			selected.filter((category) => PRODUCE_CATEGORIES.has(category)),
-			farm.seasonal_products_detail
-		),
-		...productLines(
-			selected.filter((category) => DAIRY_EGG_CATEGORIES.has(category)),
-			farm.dairy_eggs_detail
-		)
+		...productLines(produce.categories, produce.detail, produce.options),
+		...productLines(dairyEggs.categories, dairyEggs.detail, dairyEggs.options)
 	];
 }
 

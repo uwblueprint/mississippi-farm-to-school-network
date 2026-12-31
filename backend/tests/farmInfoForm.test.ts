@@ -69,7 +69,7 @@ describe('withFarmInfoQuestions', () => {
     expect(
       validateAnswers(result, {
         primary_contact_name: 'Test',
-        location_type: ['CSA Farms', 'Pickup'],
+        location_type: ['CSA Available', 'Pickup'],
         growing_practices: ['None of the above'],
         food_safety_certifications: ['None of the above'],
       })
