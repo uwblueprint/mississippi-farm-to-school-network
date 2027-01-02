@@ -48,6 +48,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Map survey answers: backend only.
+    match /visitor_survey_responses/{responseId} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

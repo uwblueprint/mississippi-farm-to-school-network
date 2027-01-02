@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -11,6 +11,7 @@
 	import FarmsMobileLayout from '$lib/components/map/FarmsMobileLayout.svelte';
 	import AnnouncementBar from '$lib/components/map/AnnouncementBar.svelte';
 	import FarmerWelcomeModal from '$lib/components/map/FarmerWelcomeModal.svelte';
+	import VisitorSurvey from '$lib/components/map/VisitorSurvey.svelte';
 	import { subscribeAuthTokenCookie } from '$lib/auth';
 	import { setAnnouncements } from '$lib/state/announcementBar.svelte';
 	import { requestUserLocation, userLocation } from '$lib/state/geolocation.svelte';
@@ -24,6 +25,7 @@
 		type FarmSortKey
 	} from '$lib/utils/farm-filters';
 	import type { PublicMapFarm } from '$lib/types/farm';
+	import type { VisitorSurveyAnswer } from '$lib/utils/visitor-survey';
 	import '$lib/styles/map/farm-map.css';
 
 	let { data } = $props();
@@ -63,6 +65,74 @@
 		}
 		showWelcome = false;
 	}
+
+	const SURVEY_KEY = 'farm-map-survey-done';
+	// Shown after the visitor closes their first farm, or after this long, whichever is first.
+	const SURVEY_DELAY_MS = 60_000;
+	const SURVEY_THANKS_MS = 2_000;
+	// 'done' until the browser confirms it hasn't been answered or dismissed (see onMount).
+	let surveyStatus = $state<'waiting' | 'asking' | 'thanks' | 'done'>('done');
+	// Never on screen with the welcome pop-up.
+	const showSurvey = $derived(
+		(surveyStatus === 'asking' || surveyStatus === 'thanks') && !showWelcome
+	);
+
+	// Like the welcome pop-up, but if storage is blocked it stays hidden: there'd be no way
+	// to stop it coming back on every visit.
+	function surveyDone(): boolean {
+		try {
+			return localStorage.getItem(SURVEY_KEY) !== null;
+		} catch {
+			return true;
+		}
+	}
+
+	function rememberSurvey() {
+		try {
+			localStorage.setItem(SURVEY_KEY, '1');
+		} catch {
+			// checked in surveyDone, so storage worked a moment ago
+		}
+	}
+
+	function answerSurvey(answer: VisitorSurveyAnswer) {
+		rememberSurvey();
+		surveyStatus = 'thanks';
+		setTimeout(() => (surveyStatus = 'done'), SURVEY_THANKS_MS);
+		// Best-effort; the route never reports a failure. keepalive lets it finish if the
+		// visitor leaves straight away.
+		fetch('/api/visitor-survey', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ answer }),
+			keepalive: true
+		}).catch(() => {});
+	}
+
+	function dismissSurvey() {
+		rememberSurvey();
+		surveyStatus = 'done';
+	}
+
+	// The minute only counts while the welcome pop-up is closed, so it restarts once that
+	// closes.
+	$effect(() => {
+		if (surveyStatus !== 'waiting' || showWelcome) return;
+		const timer = setTimeout(() => (surveyStatus = 'asking'), SURVEY_DELAY_MS);
+		return () => clearTimeout(timer);
+	});
+
+	// Or as soon as the visitor closes the first farm they opened.
+	let previousFarmId: string | null = null;
+	$effect(() => {
+		const farmId = selectedFarmId;
+		if (previousFarmId && !farmId) {
+			untrack(() => {
+				if (surveyStatus === 'waiting') surveyStatus = 'asking';
+			});
+		}
+		previousFarmId = farmId;
+	});
 
 	// Filter first, then sort; both the list and the map show this subset.
 	const visibleFarms = $derived(
@@ -132,6 +202,7 @@
 		requestUserLocation();
 		if (data.farms === null) void loadFarms();
 		void loadAnnouncements();
+		if (!surveyDone()) surveyStatus = 'waiting';
 		return subscribeAuthTokenCookie((user) => syncUser(user !== null));
 	});
 </script>
@@ -149,7 +220,18 @@
 		bind:selectedFarmId
 		{loading}
 		error={loadError}
-	/>
+	>
+		{#snippet survey()}
+			{#if showSurvey}
+				<VisitorSurvey
+					variant="dropdown"
+					thanked={surveyStatus === 'thanks'}
+					onAnswer={answerSurvey}
+					onDismiss={dismissSurvey}
+				/>
+			{/if}
+		{/snippet}
+	</FarmsMobileLayout>
 {:else}
 	<div class="farm-map-shell">
 		<FarmMapTopBar />
@@ -171,6 +253,14 @@
 					bind:selectedFarmId
 					onMapReady={(instance) => (map = instance)}
 				/>
+				{#if showSurvey}
+					<VisitorSurvey
+						variant="card"
+						thanked={surveyStatus === 'thanks'}
+						onAnswer={answerSurvey}
+						onDismiss={dismissSurvey}
+					/>
+				{/if}
 			</div>
 		</div>
 	</div>

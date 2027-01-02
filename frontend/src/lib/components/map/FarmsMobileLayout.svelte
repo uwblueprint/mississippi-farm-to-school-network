@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { Map as MapboxMap } from 'mapbox-gl';
 
 	import AddFarmCard from '$lib/components/map/AddFarmCard.svelte';
@@ -32,6 +33,8 @@
 		selectedFarmId?: string | null;
 		loading?: boolean;
 		error?: string | null;
+		/** Shown over the top of the results list, and only while the list is open. */
+		survey?: Snippet;
 	}
 
 	let {
@@ -41,7 +44,8 @@
 		sortBy = $bindable(),
 		selectedFarmId = $bindable(null),
 		loading = false,
-		error = null
+		error = null,
+		survey
 	}: Props = $props();
 
 	let map = $state<MapboxMap | null>(null);
@@ -187,6 +191,10 @@
 				onNext={handleNext}
 			/>
 		{:else}
+			<!-- At peek only the header shows, so the survey waits for the list to open. -->
+			{#if survey && snap !== 'peek'}
+				{@render survey()}
+			{/if}
 			<div class="farm-map-mobile__list">
 				{#if sortBy === 'distance' && locationNote}
 					<p class="farm-map-mobile__hint">{locationNote} Sorting by name for now.</p>

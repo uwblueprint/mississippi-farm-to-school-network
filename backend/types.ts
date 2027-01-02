@@ -406,6 +406,18 @@ export type FarmContactClicksDTO = {
 
 export type ContactClickPointDTO = { date: string; clicks: number };
 
+/** Answers to the map's "How are you using the Mississippi Farm Fresh Map?" survey. */
+export enum VisitorSurveyAnswer {
+  EDUCATOR = 'EDUCATOR',
+  FARMER = 'FARMER',
+  CHILD_NUTRITION_PROFESSIONAL = 'CHILD_NUTRITION_PROFESSIONAL',
+  COMMUNITY_PARTNER = 'COMMUNITY_PARTNER',
+  EARLY_CHILDCARE_PROFESSIONAL = 'EARLY_CHILDCARE_PROFESSIONAL',
+  OTHER = 'OTHER',
+}
+
+export type VisitorSurveyCountDTO = { answer: VisitorSurveyAnswer; responses: number };
+
 export type TrafficCountDTO = { label: string; pageViews: number; visitors: number };
 
 export type TrafficPointDTO = { date: string; pageViews: number; visitors: number };

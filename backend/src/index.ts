@@ -6,6 +6,7 @@ import * as admin from 'firebase-admin';
 
 import executableSchema from '@/graphql';
 import { initializeFirebaseAdmin } from '@/utilities/firebaseAdmin';
+import { startKeepAwake } from '@/utilities/keepAwake';
 
 const PORT = process.env.PORT || 3000;
 
@@ -42,5 +43,8 @@ server.listen({ port: Number(PORT) }).then(({ url }: { url: string }) => {
     console.warn(
       'Firebase Admin missing credentials — Auth/Firestore calls will fail until backend/.env is configured.'
     );
+  }
+  if (startKeepAwake()) {
+    console.log('Keep-awake pings started (Render free tier).');
   }
 });

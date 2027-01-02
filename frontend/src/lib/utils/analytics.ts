@@ -1,4 +1,5 @@
 import { gqlClient } from '$lib/graphqlClient';
+import type { VisitorSurveyAnswer } from '$lib/utils/visitor-survey';
 
 export type AnalyticsRange = '24h' | '7d' | '30d';
 export type TrafficGranularity = 'hour' | 'day';
@@ -154,6 +155,25 @@ export async function getSiteTraffic(range: AnalyticsRange): Promise<SiteTraffic
 		granularity: RANGE_GRANULARITY[range]
 	});
 	return data.siteTraffic;
+}
+
+/** Answers per option, in the order the survey asks them, zeros included. */
+export type VisitorSurveyCount = { answer: VisitorSurveyAnswer; responses: number };
+
+const VISITOR_SURVEY_TOTALS_QUERY = `
+	query VisitorSurveyTotals($from: String!, $to: String!) {
+		visitorSurveyTotals(from: $from, to: $to) { answer responses }
+	}
+`;
+
+export async function getVisitorSurveyTotals(range: AnalyticsRange): Promise<VisitorSurveyCount[]> {
+	const now = new Date();
+	const from = new Date(now.getTime() - RANGE_MS[range]).toISOString();
+	const data = await gqlClient<{ visitorSurveyTotals: VisitorSurveyCount[] }>(
+		VISITOR_SURVEY_TOTALS_QUERY,
+		{ from, to: now.toISOString() }
+	);
+	return data.visitorSurveyTotals;
 }
 
 const fullFormat = new Intl.NumberFormat('en-US');

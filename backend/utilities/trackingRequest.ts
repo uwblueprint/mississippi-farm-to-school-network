@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from 'crypto';
 import { IncomingMessage } from 'http';
 import { ForbiddenError } from 'apollo-server';
 
-// Must match the headers sent by the frontend's /api/track-contact route.
+// Must match the headers sent by the frontend's tracking routes (e.g. /api/track-contact).
 const SECRET_HEADER = 'x-tracking-secret';
 const CLIENT_IP_HEADER = 'x-client-ip';
 
@@ -25,7 +25,7 @@ export function getTrackedClientIp(req: IncomingMessage): string {
     typeof clientIp !== 'string' ||
     !clientIp
   ) {
-    throw new ForbiddenError('Not allowed to track contact clicks.');
+    throw new ForbiddenError('Not allowed to send tracking data.');
   }
   return clientIp;
 }

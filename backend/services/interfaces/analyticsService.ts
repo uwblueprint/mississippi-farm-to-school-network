@@ -3,6 +3,8 @@ import {
   FarmContactClicksDTO,
   SiteTrafficDTO,
   TrafficGranularity,
+  VisitorSurveyAnswer,
+  VisitorSurveyCountDTO,
 } from '@/types';
 
 interface IAnalyticsService {
@@ -33,6 +35,19 @@ interface IAnalyticsService {
     granularity: TrafficGranularity,
     timeZone?: string
   ): Promise<ContactClickPointDTO[]>;
+
+  /**
+   * Save an answer to the map survey, with only the answer and the time
+   * @param answer one of the survey's options
+   */
+  submitVisitorSurvey(answer: VisitorSurveyAnswer): Promise<void>;
+
+  /**
+   * Count map survey answers per option, in the order asked, zeros included
+   * @param from inclusive ISO start
+   * @param to exclusive ISO end
+   */
+  getVisitorSurveyTotals(from: string, to: string): Promise<VisitorSurveyCountDTO[]>;
 
   /**
    * Site traffic from Vercel Web Analytics, with totals for the previous period
