@@ -7,6 +7,8 @@ const mockGetFarmsByProximity = jest.fn();
 const mockGetLatestActiveRejection = jest.fn();
 const mockGetLatestFarmRejectionByFarmId = jest.fn();
 const mockCreateFarm = jest.fn();
+const mockAssertCanCreateFarm = jest.fn();
+const mockGetOrCreateFarmerByEmail = jest.fn();
 const mockGetFarms = jest.fn();
 const mockArchiveFarm = jest.fn();
 const mockUnarchiveFarm = jest.fn();
@@ -42,6 +44,7 @@ jest.mock('@/services/implementations/farmService', () => ({
     getLatestActiveRejection: mockGetLatestActiveRejection,
     getLatestFarmRejectionByFarmId: mockGetLatestFarmRejectionByFarmId,
     createFarm: mockCreateFarm,
+    assertCanCreateFarm: mockAssertCanCreateFarm,
     getFarms: mockGetFarms,
     archiveFarm: mockArchiveFarm,
     unarchiveFarm: mockUnarchiveFarm,
@@ -62,6 +65,7 @@ jest.mock('@/services/implementations/userService', () => ({
   __esModule: true,
   default: jest.fn().mockImplementation(() => ({
     getUserByFirebaseUid: mockGetUserByFirebaseUid,
+    getOrCreateFarmerByEmail: mockGetOrCreateFarmerByEmail,
   })),
 }));
 
@@ -104,6 +108,12 @@ const latestFarmRejection = farmResolvers.Query.latestFarmRejection as (
 const createFarm = farmResolvers.Mutation.createFarm as (
   parent: unknown,
   args: { input: CreateFarmInput },
+  context: AuthContext
+) => Promise<unknown>;
+
+const createFarmForFarmer = farmResolvers.Mutation.createFarmForFarmer as (
+  parent: unknown,
+  args: { email?: string | null; input: CreateFarmInput },
   context: AuthContext
 ) => Promise<unknown>;
 
@@ -763,8 +773,57 @@ describe('farmResolvers.Mutation.createFarm', () => {
     const result = await createFarm(null, { input: minimalCreateFarmInput }, authContext);
 
     expect(mockRequireRole).toHaveBeenCalledWith(authContext, [Role.FARMER]);
-    expect(mockCreateFarm).toHaveBeenCalledWith(verifiedFarmer.id, minimalCreateFarmInput);
+    expect(mockCreateFarm).toHaveBeenCalledWith(verifiedFarmer.id, {
+      ...minimalCreateFarmInput,
+      is_farmers_market: false,
+    });
     expect(result).toEqual(created);
+  });
+
+  test("doesn't let a farmer list a farmers market", async () => {
+    mockCreateFarm.mockResolvedValue({ id: 'farm-1' });
+
+    await createFarm(
+      null,
+      { input: { ...minimalCreateFarmInput, is_farmers_market: true } },
+      authContext
+    );
+
+    expect(mockCreateFarm).toHaveBeenCalledWith(
+      verifiedFarmer.id,
+      expect.objectContaining({ is_farmers_market: false })
+    );
+  });
+});
+
+describe('createFarmForFarmer', () => {
+  const admin = { id: 'admin-1', role: Role.ADMIN };
+  const authContext = { req: {} } as AuthContext;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRequireRole.mockResolvedValue(admin);
+    mockAssertCanCreateFarm.mockResolvedValue(undefined);
+  });
+
+  test('lists a farmers market with no email on the admin account, emailing no one', async () => {
+    const created = { id: 'market-1' };
+    mockCreateFarm.mockResolvedValue(created);
+    const input = { ...minimalCreateFarmInput, is_farmers_market: true };
+
+    const result = await createFarmForFarmer(null, { email: null, input }, authContext);
+
+    expect(mockRequireRole).toHaveBeenCalledWith(authContext, [Role.ADMIN]);
+    expect(mockCreateFarm).toHaveBeenCalledWith(admin.id, input);
+    expect(mockGetOrCreateFarmerByEmail).not.toHaveBeenCalled();
+    expect(result).toEqual({ farm: created, emailSent: false, needsPasswordSetup: false });
+  });
+
+  test('still requires an email for a regular farm', async () => {
+    await expect(
+      createFarmForFarmer(null, { email: '  ', input: minimalCreateFarmInput }, authContext)
+    ).rejects.toThrow("The farmer's email address is required.");
+    expect(mockCreateFarm).not.toHaveBeenCalled();
   });
 });
 

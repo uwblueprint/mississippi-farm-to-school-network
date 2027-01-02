@@ -45,6 +45,7 @@ import {
   resubmissionEmail,
 } from '@/utilities/farmEmails';
 import logger from '@/utilities/logger';
+import { farmersMarketSections } from '@/utilities/farmersMarketForm';
 import type { Query } from 'firebase-admin/firestore';
 import {
   Collections,
@@ -127,6 +128,7 @@ type FarmDoc = {
   carousel_photos: string[];
   status: FarmStatus;
   is_archived: boolean;
+  is_farmers_market?: boolean;
   rejection_reason?: string | null;
   rejection_snapshot?: Partial<FarmDTO> | null;
   // Optional because farms created before soft delete existed don't have them.
@@ -245,7 +247,10 @@ class FarmService implements IFarmService {
   private async getAnswerUpdate(farmId: string, answers: unknown): Promise<AnswerUpdate> {
     const { data } = await this.getFarmDoc(farmId);
     const form = await formService.getFormVersion(data.formVersionId ?? INITIAL_FORM_VERSION_ID);
-    const cleaned = validateAnswers(form.sections, answers);
+    const cleaned = validateAnswers(
+      data.is_farmers_market ? farmersMarketSections(form.sections) : form.sections,
+      answers
+    );
     return {
       answers: cleaned,
       fields: legacyFarmFields(form.sections, cleaned),
@@ -265,8 +270,9 @@ class FarmService implements IFarmService {
     if (input.formVersionId !== form.id) {
       throw new UserInputError(STALE_FARM_FORM_MESSAGE);
     }
-    checkLockedFields(form.sections, input);
-    return { form, answers: validateAnswers(form.sections, input.answers) };
+    const sections = input.is_farmers_market ? farmersMarketSections(form.sections) : form.sections;
+    checkLockedFields(sections, input);
+    return { form, answers: validateAnswers(sections, input.answers) };
   }
 
   async assertCanCreateFarm(input: CreateFarmInput): Promise<void> {
@@ -330,6 +336,7 @@ class FarmService implements IFarmService {
         carousel_photos: input.carousel_photos ?? [],
         status: FarmStatus.PENDING_APPROVAL,
         is_archived: false,
+        is_farmers_market: input.is_farmers_market ?? false,
         formVersionId: form.id,
         answers,
         createdAt: now,
@@ -771,6 +778,7 @@ class FarmService implements IFarmService {
       carousel_photos: data.carousel_photos ?? [],
       status: data.status,
       is_archived: data.is_archived,
+      is_farmers_market: data.is_farmers_market ?? false,
       was_previously_rejected: Boolean(data.rejection_reason),
       deleted_at: data.deleted_at ? toIso(data.deleted_at) : null,
       deletion_reason: data.deletion_reason ?? null,
@@ -846,6 +854,7 @@ class FarmService implements IFarmService {
       carousel_photos: data.carousel_photos ?? [],
       status: data.status,
       is_archived: data.is_archived,
+      is_farmers_market: data.is_farmers_market ?? false,
       was_previously_rejected: Boolean(data.rejection_reason),
       deleted_at: data.deleted_at ? toIso(data.deleted_at) : null,
       deletion_reason: data.deletion_reason ?? null,

@@ -186,20 +186,31 @@ const farmResolvers = {
       context: AuthContext
     ): Promise<FarmDTO> => {
       const currentUser = await authHelper.requireRole(context, [Role.FARMER]);
-      return farmService.createFarm(currentUser.id, input);
+      // Only admins list farmers markets.
+      return farmService.createFarm(currentUser.id, { ...input, is_farmers_market: false });
     },
 
     createFarmForFarmer: async (
       _parent: undefined,
-      { email, input }: { email: string; input: CreateFarmInput },
+      { email, input }: { email?: string | null; input: CreateFarmInput },
       context: AuthContext
     ): Promise<CreateFarmForFarmerResult> => {
-      await authHelper.requireRole(context, [Role.ADMIN]);
+      const admin = await authHelper.requireRole(context, [Role.ADMIN]);
+      const trimmedEmail = email?.trim() ?? '';
+      if (!trimmedEmail && !input.is_farmers_market) {
+        throw new UserInputError("The farmer's email address is required.");
+      }
 
       // The farm belongs to the farmer, not the admin; it stays PENDING_APPROVAL like any new farm.
       // Reject a bad farm before any account exists, so a failure leaves nothing behind.
       await farmService.assertCanCreateFarm(input);
-      const farmer = await userService.getOrCreateFarmerByEmail(email);
+
+      // A farmers market with no email has no farmer to own it, so the admin who listed it does.
+      if (!trimmedEmail) {
+        const createdFarm = await farmService.createFarm(admin.id, input);
+        return { farm: createdFarm, emailSent: false, needsPasswordSetup: false };
+      }
+      const farmer = await userService.getOrCreateFarmerByEmail(trimmedEmail);
       const createdFarm = await farmService.createFarm(farmer.user.id, input);
 
       let emailSent = true;

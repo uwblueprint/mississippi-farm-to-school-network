@@ -191,6 +191,8 @@ export type FarmDTO = {
   carousel_photos: string[];
   status: FarmStatus;
   is_archived: boolean;
+  /** Listed by an admin as a farmers market: no farm number, and most questions are optional. */
+  is_farmers_market: boolean;
   // True once the farm has ever been rejected, even after a later resubmission
   // or approval. Used to distinguish a first-time application from a resubmitted
   // one — createdAt/updatedAt differ on any edit, not just a post-rejection one.
@@ -303,6 +305,8 @@ export type CreateFarmInput = {
   carousel_photos?: string[];
   formVersionId: string;
   answers: FormAnswers;
+  /** Admin only; farmers can't create farmers markets. */
+  is_farmers_market?: boolean;
 };
 
 export type AuthDTO = Token & UserDTO;

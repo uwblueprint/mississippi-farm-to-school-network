@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { gqlRequest, GqlOperationError } from '$lib/server/graphql';
 
 const CREATE_FARM_FOR_FARMER_MUTATION = `
-	mutation CreateFarmForFarmer($email: String!, $input: CreateFarmInput!) {
+	mutation CreateFarmForFarmer($email: String, $input: CreateFarmInput!) {
 		createFarmForFarmer(email: $email, input: $input) {
 			farm {
 				id

@@ -60,6 +60,8 @@ const farmType = gql`
     carousel_photos: [String!]!
     status: FarmStatus!
     is_archived: Boolean!
+    "Listed by an admin as a farmers market."
+    is_farmers_market: Boolean!
     """
     True once the farm has ever been rejected, even after a later resubmission
     or approval. Distinguishes a first-time application from a resubmitted one.
@@ -116,6 +118,8 @@ const farmType = gql`
     carousel_photos: [String!]
     formVersionId: ID!
     answers: JSON!
+    "Admin only (createFarmForFarmer): no farm number, and most questions are optional."
+    is_farmers_market: Boolean
   }
 
   input LocationInput {
@@ -205,9 +209,10 @@ const farmType = gql`
     """
     Admin only. Creates a pending farm owned by the farmer with this email, creating
     the farmer's account first (and emailing them a link to set a password) if none
-    exists. An existing account's password is never changed.
+    exists. An existing account's password is never changed. A farmers market
+    (input.is_farmers_market) may leave the email out; the admin then owns it.
     """
-    createFarmForFarmer(email: String!, input: CreateFarmInput!): CreateFarmForFarmerResult!
+    createFarmForFarmer(email: String, input: CreateFarmInput!): CreateFarmForFarmerResult!
     updateFarm(id: ID!, input: UpdateFarmInput!): FarmDTO!
     approveFarm(id: ID!): FarmDTO!
     rejectFarm(id: ID!, rejectionReason: String!): ActiveFarmRejectionDTO!
