@@ -30,6 +30,8 @@ export interface FarmDTO {
 	/** stored_files ids of the Photo Gallery images, in display order. */
 	carousel_photos: string[];
 	status: FarmStatus;
+	/** Listed by an admin as a farmers market; missing on older farms. */
+	is_farmers_market?: boolean | null;
 	deletion_requested_at?: string | null;
 	formVersion: FormVersion;
 	answers: FormAnswers;

@@ -22,6 +22,7 @@ const FARM_BY_ID = `
 			cover_photo
 			carousel_photos
 			status
+			is_farmers_market
 			deletion_requested_at
 			answers
 			formVersion {${FORM_VERSION_FIELDS}
@@ -149,6 +150,7 @@ export async function loadEditFarm(id: string) {
 		formVersion: farm.formVersion,
 		answers: farm.answers ?? {},
 		status: farm.status,
+		isFarmersMarket: Boolean(farm.is_farmers_market),
 		deletionRequested: Boolean(farm.deletion_requested_at),
 		rejection,
 		cover,

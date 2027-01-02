@@ -35,6 +35,7 @@
 		type CategoryDetailGroup
 	} from '$lib/utils/product-details';
 	import { LinkChecks } from '$lib/state/link-check.svelte';
+	import { FARMERS_MARKET_LOCATION_TYPE, farmersMarketForm } from '$lib/utils/farmers-market-form';
 	import LinkCheckStatus from '$lib/components/farm/LinkCheckStatus.svelte';
 
 	interface FormUser {
@@ -45,7 +46,8 @@
 	/**
 	 * `farmer`: a farmer submits their own farm.
 	 * `admin`: an admin creates the farm for a farmer, identified by email. That email is
-	 * also the farm's contact email, so the locked Email question isn't shown.
+	 * also the farm's contact email, so the locked Email question isn't shown. Admins can
+	 * also list a farmers market, which needs no farmer email or farm number.
 	 */
 	let { user = null, mode = 'farmer' }: { user?: FormUser | null; mode?: 'farmer' | 'admin' } =
 		$props();
@@ -59,6 +61,10 @@
 	}
 
 	let farmerEmail = $state('');
+	/** Admin only: listing a farmers market rather than a farm. */
+	let isFarmersMarket = $state(false);
+	const isMarket = $derived(isAdminMode && isFarmersMarket);
+	const listingNoun = $derived(isMarket ? 'Farmers Market' : 'Farm');
 	let usdaFarmId = $state('');
 	let farmName = $state('');
 	let farmAddress = $state('');
@@ -86,7 +92,11 @@
 	let prefilledEmail = $state(untrack(() => user?.email ?? ''));
 
 	// Every other question comes from the published form, keyed by question id.
-	let form = $state<FormVersion | null>(null);
+	let publishedForm = $state<FormVersion | null>(null);
+	// A farmers market gets a reworded form with no farm number and fewer required questions.
+	const form = $derived(
+		publishedForm && isMarket ? farmersMarketForm(publishedForm) : publishedForm
+	);
 	let formLoadError = $state<string | null>(null);
 	let answers = $state<FormAnswers>({});
 
@@ -130,7 +140,7 @@
 		formLoadError = null;
 		try {
 			const result = await gqlClient<{ publishedForm: FormVersion }>(PUBLISHED_FORM_QUERY);
-			form = result.publishedForm;
+			publishedForm = result.publishedForm;
 		} catch (err) {
 			formLoadError = err instanceof Error ? err.message : 'Could not load the form.';
 		}
@@ -170,7 +180,9 @@
 		farmerEmail: !isAdminMode
 			? ''
 			: farmerEmail.trim() === ''
-				? "Farmer's email address is required."
+				? isMarket
+					? ''
+					: "Farmer's email address is required."
 				: !emailPattern.test(farmerEmail.trim())
 					? 'Enter a valid email address.'
 					: '',
@@ -208,6 +220,7 @@
 
 	const isDirty = $derived(
 		farmerEmail !== '' ||
+			isFarmersMarket ||
 			usdaFarmId !== '' ||
 			farmName !== '' ||
 			farmAddress !== '' ||
@@ -217,6 +230,49 @@
 			Object.values(answers).some((value) => !isEmptyAnswer(value)) ||
 			farmPhotos.length > 0
 	);
+
+	/** Questions whose "Farmers Market" choice was ticked for the admin, so unticking the box can undo it. */
+	let marketTaggedQuestions: string[] = [];
+
+	function handleFarmersMarketChange(checked: boolean) {
+		isFarmersMarket = checked;
+		if (checked || !form) return;
+		for (const question of allQuestions(form)) {
+			if (!marketTaggedQuestions.includes(question.id)) continue;
+			answers[question.id] = toggleOption(
+				question,
+				answers[question.id],
+				FARMERS_MARKET_LOCATION_TYPE,
+				false
+			);
+		}
+		marketTaggedQuestions = [];
+	}
+
+	// A farmers market is also tagged as one on the map, if the form offers that choice. Runs
+	// once the box is ticked and the form has loaded, in whichever order those happen.
+	$effect(() => {
+		if (!isMarket || !form) return;
+		const currentForm = form;
+		untrack(() => {
+			if (marketTaggedQuestions.length > 0) return;
+			for (const question of allQuestions(currentForm)) {
+				if (
+					question.type === 'CHECKBOX' &&
+					question.options.some((option) => option.id === FARMERS_MARKET_LOCATION_TYPE) &&
+					!checkedOptions(question).includes(FARMERS_MARKET_LOCATION_TYPE)
+				) {
+					answers[question.id] = toggleOption(
+						question,
+						answers[question.id],
+						FARMERS_MARKET_LOCATION_TYPE,
+						true
+					);
+					marketTaggedQuestions.push(question.id);
+				}
+			}
+		});
+	});
 
 	function digitsOnly(value: string) {
 		return value.replace(/\D/g, '');
@@ -425,7 +481,8 @@
 
 	function buildFarmPayload(currentForm: FormVersion) {
 		return {
-			usda_farm_id: usdaFarmId.trim(),
+			// The farmers market form has no farm number question, so this is blank for one.
+			usda_farm_id: isMarket ? '' : usdaFarmId.trim(),
 			farm_name: farmName.trim(),
 			// Prefilled from the farmer's profile, so only sent if the form asks for it.
 			primary_phone: lockedQuestions.has('PRIMARY_PHONE') ? phone : '',
@@ -436,7 +493,8 @@
 			cover_photo: null,
 			carousel_photos: [],
 			formVersionId: currentForm.id,
-			answers: answersPayload(currentForm, answers)
+			answers: answersPayload(currentForm, answers),
+			...(isAdminMode ? { is_farmers_market: isFarmersMarket } : {})
 		};
 	}
 
@@ -468,7 +526,7 @@
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify(
-						isAdminMode ? { email: farmerEmail.trim(), input: payload } : payload
+						isAdminMode ? { email: farmerEmail.trim() || null, input: payload } : payload
 					),
 					signal: AbortSignal.timeout(30_000)
 				}
@@ -476,13 +534,15 @@
 			const result = await res.json().catch(() => ({ ok: false }));
 
 			if (!result.ok) {
-				submitError = result.errors?.[0]?.message ?? 'Failed to create farm. Please try again.';
+				submitError =
+					result.errors?.[0]?.message ??
+					`Failed to create ${listingNoun.toLowerCase()}. Please try again.`;
 				return;
 			}
 
 			const farmId = result.farm?.id as string | undefined;
 			if (!farmId) {
-				submitError = 'Farm was created but no id was returned.';
+				submitError = `${listingNoun} was created but no id was returned.`;
 				return;
 			}
 
@@ -524,24 +584,29 @@
 		result: { emailSent?: boolean; needsPasswordSetup?: boolean },
 		photoFailure: string | null
 	) {
-		if (isAdminMode && result.emailSent === false) {
-			const address = farmerEmail.trim();
+		const address = farmerEmail.trim();
+		const createdTitle = `${listingNoun} created`;
+		if (isAdminMode && !address) {
+			// A farmers market listed without an email: nobody to notify.
+			if (photoFailure) showToast('error', photoFailure, createdTitle);
+			else showToast('success', 'It is waiting for approval on the Farms page.', createdTitle);
+		} else if (isAdminMode && result.emailSent === false) {
 			const nextStep = result.needsPasswordSetup
 				? `We couldn't email ${address}. Please tell them to go to the login page and use "Forgot password" with this email address to set a password.`
-				: `We couldn't notify ${address}. Their farm is on their dashboard the next time they sign in.`;
+				: `We couldn't notify ${address}. Their ${listingNoun.toLowerCase()} is on their dashboard the next time they sign in.`;
 			showToast(
 				'error',
 				photoFailure ? `${nextStep} ${photoFailure}` : nextStep,
-				"Farm created, but the email didn't send",
+				`${createdTitle}, but the email didn't send`,
 				{ persist: true }
 			);
 		} else if (photoFailure) {
-			showToast('error', photoFailure, 'Farm created');
+			showToast('error', photoFailure, createdTitle);
 		} else if (isAdminMode) {
 			showToast(
 				'success',
-				`${farmerEmail.trim()} will get an email with a link to access their farm.`,
-				'Farm created'
+				`${address} will get an email with a link to access their ${listingNoun.toLowerCase()}.`,
+				createdTitle
 			);
 		}
 	}
@@ -910,7 +975,9 @@
 				acceptedFiles={farmPhotos}
 				onFileChange={handlePhotosChange}
 			>
-				<FileUpload.Label class="sr-only">Upload farm photos</FileUpload.Label>
+				<FileUpload.Label class="sr-only"
+					>Upload {listingNoun.toLowerCase()} photos</FileUpload.Label
+				>
 				<FileUpload.Dropzone
 					class="flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[#d8d8d8] bg-white p-6 text-center"
 				>
@@ -931,7 +998,7 @@
 					<FileUpload.Trigger
 						class="cursor-pointer border-none bg-transparent p-0 text-sm font-medium text-[#131927]"
 					>
-						Upload farm photos
+						Upload {listingNoun.toLowerCase()} photos
 					</FileUpload.Trigger>
 					<span class="text-xs text-[#9aa0a6]">
 						JPG, PNG or HEIC, up to {MAX_PHOTOS} pics ({MAX_UPLOAD_LABEL} each)
@@ -997,17 +1064,37 @@
 		</button>
 	</div>
 
-	<h1 class="page-title">Create a Farm</h1>
+	<h1 class="page-title">Create a {listingNoun}</h1>
 
 	{#if isAdminMode}
-		<h2 class="section-title">Farmer Account</h2>
+		<div class="form-group">
+			<span class="field-label">Is this a farmers market?</span>
+			<label class="choice">
+				<input
+					type="checkbox"
+					checked={isFarmersMarket}
+					onchange={(e) => handleFarmersMarketChange(e.currentTarget.checked)}
+				/>
+				<span>Yes, this is a farmers market</span>
+			</label>
+		</div>
+
+		<h2 class="section-title">{isMarket ? 'Contact Account' : 'Farmer Account'}</h2>
 
 		<div class="form-group">
-			<label class="field-label" for="farmer-email">Farmer's email address</label>
+			<label class="field-label" for="farmer-email">
+				{isMarket ? 'Optional: Farmer/farmers market email address' : "Farmer's email address"}
+			</label>
 			<p class="field-help">
-				The farm is added to this farmer's account, and this is also the farm's contact email. New
-				farmers get an email with a link to set a password; existing farmers get an email to sign
-				in.
+				{#if isMarket}
+					If you enter an email, the farmers market is added to that account and this is also its
+					contact email; they get an email to set a password or sign in. Leave it blank to keep the
+					farmers market on your own account.
+				{:else}
+					The farm is added to this farmer's account, and this is also the farm's contact email. New
+					farmers get an email with a link to set a password; existing farmers get an email to sign
+					in.
+				{/if}
 			</p>
 			<input
 				id="farmer-email"
@@ -1063,7 +1150,7 @@
 					? 'Submitting…'
 					: preparingPhotos
 						? 'Preparing photos…'
-						: 'Submit Farm Information'}
+						: `Submit ${listingNoun} Information`}
 			</button>
 		</div>
 	{/if}

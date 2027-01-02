@@ -33,6 +33,7 @@
 	} from '$lib/utils/product-details';
 	import { LinkChecks } from '$lib/state/link-check.svelte';
 	import LinkCheckStatus from '$lib/components/farm/LinkCheckStatus.svelte';
+	import { farmersMarketForm } from '$lib/utils/farmers-market-form';
 
 	let {
 		data,
@@ -86,7 +87,12 @@
 
 	// Every other question comes from the farm's own form version, not the latest
 	// one. Text and number answers are held as strings; answersPayload converts them.
-	const formVersion = untrack(() => data.formVersion);
+	// A farmers market gets it reworded, with no farm number and fewer required questions.
+	const isFarmersMarket = untrack(() => data.isFarmersMarket);
+	const listingNoun = isFarmersMarket ? 'farmers market' : 'farm';
+	const formVersion = untrack(() =>
+		isFarmersMarket ? farmersMarketForm(data.formVersion) : data.formVersion
+	);
 	const answers = $state<FormAnswers>(
 		untrack(() =>
 			Object.fromEntries(
@@ -418,7 +424,7 @@
 	<section class="section">
 		<span class="section__subtitle">Dashboard Image</span>
 		<UploadZone
-			title="Upload new farm photo"
+			title={`Upload new ${listingNoun} photo`}
 			hint={`JPG, PNG or HEIC, up to ${MAX_UPLOAD_LABEL}`}
 			multiple={false}
 			onFiles={handleCoverFiles}
@@ -438,11 +444,11 @@
 	<section class="section">
 		<span class="section__subtitle">Photo Gallery</span>
 		<p class="section__hint">
-			*Optional: Upload photos of your farm, operations, and/or products here for people to see when
-			they look at your farm!
+			*Optional: Upload photos of your {listingNoun}, operations, and/or products here for people to
+			see when they look at your {listingNoun}!
 		</p>
 		<UploadZone
-			title="Upload farm photos"
+			title={`Upload ${listingNoun} photos`}
 			hint={`JPG, PNG or HEIC, up to 10 pics (${MAX_UPLOAD_LABEL} each)`}
 			onFiles={handleGalleryFiles}
 			disabled={uploading}
@@ -483,7 +489,13 @@
 							{:else if question.lockedField === 'PRIMARY_PHONE'}
 								<TextInput size="lg" label={displayLabel(question)} bind:value={farm.phone} />
 							{:else if question.lockedField === 'PRIMARY_EMAIL'}
-								<TextInput size="lg" label={question.label} bind:value={farm.email} />
+								<TextInput
+									size="lg"
+									label={isFarmersMarket
+										? 'Optional: Farmer/farmers market email address'
+										: question.label}
+									bind:value={farm.email}
+								/>
 							{/if}
 						</div>
 						{#if question.lockedField === 'COUNTY'}
@@ -574,11 +586,11 @@
 	<div class="footer-actions">
 		{#if data.deletionRequested}
 			<p class="deletion-pending" role="status">
-				Deletion requested — MFSN will review it shortly. Your farm stays on the map until then.
+				Deletion requested — MFSN will review it shortly. Your {listingNoun} stays on the map until then.
 			</p>
 		{:else}
 			<button type="button" class="delete-farm-btn" onclick={openDeleteConfirm}>
-				Delete Farm
+				Delete {isFarmersMarket ? 'Farmers Market' : 'Farm'}
 			</button>
 		{/if}
 	</div>
@@ -587,13 +599,13 @@
 </form>
 
 {#if confirmingDelete}
-	<Modal label="Delete farm" onClose={closeDeleteConfirm}>
+	<Modal label={`Delete ${listingNoun}`} onClose={closeDeleteConfirm}>
 		<div class="delete-confirm">
 			<span class="delete-confirm__icon" aria-hidden="true">!</span>
-			<h2 class="delete-confirm__title">Are you sure you want to delete your farm?</h2>
+			<h2 class="delete-confirm__title">Are you sure you want to delete your {listingNoun}?</h2>
 			<p class="delete-confirm__body">
-				This sends a deletion request for <strong>{farm.name}</strong> to MFSN. Your farm stays on the
-				Farm Fresh Map until the request is approved.
+				This sends a deletion request for <strong>{farm.name}</strong> to MFSN. Your {listingNoun} stays
+				on the Farm Fresh Map until the request is approved.
 			</p>
 			{#if deleteError}
 				<p class="form-error" role="alert">{deleteError}</p>
@@ -613,7 +625,7 @@
 					disabled={deleting}
 					onclick={handleDeleteFarm}
 				>
-					{deleting ? 'Deleting…' : 'Delete Farm'}
+					{deleting ? 'Deleting…' : isFarmersMarket ? 'Delete Farmers Market' : 'Delete Farm'}
 				</button>
 			</div>
 		</div>
